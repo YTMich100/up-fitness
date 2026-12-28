@@ -1,0 +1,23 @@
+{
+  "name": "up-fitness-tracker",
+  "private": true,
+  "version": "1.0.0",
+  "license": "MIT",
+  "description": "A lightweight, open-source, offline-first personal workout and strength tracker.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.15",
+    "@vitejs/plugin-react": "^4.3.4",
+    "tailwindcss": "^4.0.15",
+    "vite": "^6.2.0"
+  }
+}
