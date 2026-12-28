@@ -260,7 +260,7 @@ export const TRANSLATIONS_DA = {
   'onboarding.exerciseDesc': 'Ét rent tryk pr. øvelse uden sætbokse.',
   'onboarding.noneTitle': 'Ingen afkrydsning',
   'onboarding.noneDesc': 'Ren oversigt med mål og vægte uden afkrydsning.',
-  'onboarding.defaultBadge': 'Standard',
+  'onboarding.defaultBadge': '(anbefalet)',
   'settings.wakeLock': 'Hold skærmen tændt',
   'settings.wakeLockSub': 'Undgå at skærmen slukker under live træning',
   'settings.profileHome': 'Profil og forside',

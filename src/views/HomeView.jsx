@@ -62,7 +62,7 @@ export function HomeView({
       {/* Solid Cyan Hero Card with Fullbody starburst dot-matrix */}
       <div
         className={[
-          'relative overflow-hidden rounded-3xl px-5 py-4 space-y-3.5 bg-[#0891B2]/88 dark:bg-[#0891B2]/82 backdrop-blur-2xl text-white border border-cyan-300/35 dark:border-cyan-300/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_32px_-12px_rgba(8,145,178,0.45)]',
+          'relative overflow-hidden rounded-3xl px-5 py-4 space-y-3.5 bg-[#0891B2]/88 dark:bg-[#0891B2]/82 backdrop-blur-2xl text-white border border-cyan-950/15 dark:border-cyan-300/25 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(8,51,68,0.18),0_14px_32px_-12px_rgba(8,145,178,0.45)]',
           pulseSession ? 'animate-cyan-pulse' : '',
         ]
           .filter(Boolean)

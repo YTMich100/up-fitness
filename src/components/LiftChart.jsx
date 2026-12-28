@@ -265,7 +265,7 @@ export const LiftsOverviewChart = React.memo(function LiftsOverviewChart({ exerc
     : '';
 
   return (
-    <div className="rounded-3xl p-4 space-y-3 bg-gradient-to-br from-white/85 via-white/80 to-rose-50/75 dark:from-zinc-900/85 dark:via-zinc-900/80 dark:to-rose-950/40 backdrop-blur-2xl border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.75),0_10px_28px_-12px_rgba(225,29,72,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_12px_28px_-12px_rgba(0,0,0,0.55)]">
+    <div className="glass-card rounded-3xl p-4 space-y-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-slate-500 dark:text-slate-400">

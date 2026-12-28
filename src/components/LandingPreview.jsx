@@ -27,7 +27,7 @@ export const LandingPreview = React.memo(function LandingPreview() {
       className="w-full max-w-[380px] mx-auto md:max-w-none space-y-3 select-none pointer-events-none"
     >
       {/* Total Sessions Hero Mockup */}
-      <div className="relative overflow-hidden rounded-3xl px-5 py-4 space-y-3.5 bg-[#0891B2]/88 dark:bg-[#0891B2]/82 backdrop-blur-2xl text-white border border-cyan-300/35 dark:border-cyan-300/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_32px_-12px_rgba(8,145,178,0.45)]">
+      <div className="relative overflow-hidden rounded-3xl px-5 py-4 space-y-3.5 bg-[#0891B2]/88 dark:bg-[#0891B2]/82 backdrop-blur-2xl text-white border border-cyan-950/15 dark:border-cyan-300/25 shadow-[inset_0_1.5px_0_rgba(255,255,255,0.45),inset_0_-1px_0_rgba(8,51,68,0.18),0_14px_32px_-12px_rgba(8,145,178,0.45)]">
         <HeroArrowMatrix />
 
         <div className="relative z-10 space-y-1.5">
@@ -46,7 +46,7 @@ export const LandingPreview = React.memo(function LandingPreview() {
       </div>
 
       {/* Mini Performance Trend Sparkline Card */}
-      <div className="rounded-3xl p-4 bg-gradient-to-br from-white/90 via-white/85 to-rose-50/80 dark:from-zinc-900/90 dark:via-zinc-900/85 dark:to-rose-950/45 backdrop-blur-2xl border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.65),0_12px_28px_-14px_rgba(225,29,72,0.18)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_14px_30px_-14px_rgba(0,0,0,0.65)] space-y-3">
+      <div className="glass-card rounded-3xl p-4 space-y-3">
         <div className="flex items-start justify-between gap-2">
           <div className="space-y-0.5">
             <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-slate-500 dark:text-slate-400">

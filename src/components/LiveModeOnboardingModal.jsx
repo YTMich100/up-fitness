@@ -81,7 +81,7 @@ export const LiveModeOnboardingModal = React.memo(function LiveModeOnboardingMod
                       {t(option.titleKey)}
                     </span>
                     {option.isDefault && (
-                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-cyan-500/15 dark:bg-cyan-400/20 text-cyan-700 dark:text-cyan-300">
+                      <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
                         {t('onboarding.defaultBadge')}
                       </span>
                     )}
