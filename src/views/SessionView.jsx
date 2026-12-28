@@ -122,7 +122,7 @@ export function SessionView({
     <div className="pb-[calc(5.5rem+var(--safe-bottom))]">
       {/* Flush Sticky Frosted-Glass Progress Header (zero gap above top-0) */}
       <header
-        className="sticky top-0 left-0 right-0 z-30 -mx-4 px-4 pb-3 bg-white/90 dark:bg-[#0B0D10]/85 backdrop-blur-xl border-b border-slate-200/70 dark:border-white/10 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.16)] space-y-2.5"
+        className="sticky top-0 left-0 right-0 z-30 -mx-4 px-4 pb-3 bg-white/90 dark:bg-[#0B0D10]/85 backdrop-blur-2xl border-b border-slate-200/70 dark:border-white/10 shadow-[0_6px_20px_-14px_rgba(15,23,42,0.16)] space-y-2.5"
         style={{ paddingTop: 'max(0.75rem, env(safe-area-inset-top, 0px))' }}
       >
         <div className="flex items-center justify-between gap-2">

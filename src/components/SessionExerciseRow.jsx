@@ -119,45 +119,56 @@ export function SessionExerciseRow({
       );
     }
 
-    return (
-      <div className="py-2 first:pt-1 last:pb-1 space-y-1">
-        {Array.from({ length: spec.exercisesCount }).map((_, eIdx) => {
-          const key = `${item.id}__m${eIdx + 1}`;
-          const done = Math.min(spec.setsEach, Number(completedMap[key]) || 0);
-          const isDone = done >= spec.setsEach;
-          return (
-            <div
-              key={key}
-              className="min-h-[46px] flex items-center justify-between gap-3 py-1"
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <span className={`tabular-nums text-xs font-bold w-7 shrink-0 ${meta.text}`}>
-                  {spec.setsEach}x
-                </span>
-                <span
-                  className={[
-                    'text-[15px] font-semibold leading-snug truncate',
-                    isDone
-                      ? 'text-slate-400 dark:text-slate-500 line-through'
-                      : 'text-slate-900 dark:text-slate-100',
-                  ].join(' ')}
-                >
-                  {item.label}
-                </span>
-                <span className="text-[10px] font-bold tracking-wider text-slate-400 dark:text-slate-500 shrink-0">
-                  E{eIdx + 1}
-                </span>
-              </div>
+    const doneCount = Array.from({ length: spec.exercisesCount }).reduce((acc, _, eIdx) => {
+      const key = `${item.id}__m${eIdx + 1}`;
+      return acc + ((Number(completedMap[key]) || 0) >= spec.setsEach ? 1 : 0);
+    }, 0);
+    const allDone = doneCount === spec.exercisesCount;
 
-              <CheckCircleButton
-                checked={isDone}
-                label={`${item.label} E${eIdx + 1}`}
-                activeClass={meta.activeBg}
+    return (
+      <div className="min-h-[52px] flex items-center justify-between gap-3 py-2.5 first:pt-1 last:pb-1">
+        <div className="flex items-center gap-2.5 min-w-0 flex-1">
+          <span className={`tabular-nums text-xs font-bold px-2 py-0.5 rounded-full shrink-0 ${meta.bg} ${meta.text}`}>
+            {spec.setsEach}×{spec.exercisesCount}
+          </span>
+          <span
+            className={[
+              'text-[15px] font-semibold leading-snug line-clamp-2 break-words',
+              allDone
+                ? 'text-slate-400 dark:text-slate-500 line-through'
+                : 'text-slate-900 dark:text-slate-100',
+            ].join(' ')}
+          >
+            {item.label}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-1.5 shrink-0 flex-nowrap justify-end">
+          {Array.from({ length: spec.exercisesCount }).map((_, eIdx) => {
+            const key = `${item.id}__m${eIdx + 1}`;
+            const isDone = (Number(completedMap[key]) || 0) >= spec.setsEach;
+            return (
+              <button
+                key={key}
+                type="button"
                 onClick={() => onToggleExercise?.(key, spec.setsEach, isDone)}
-              />
-            </div>
-          );
-        })}
+                aria-label={`${item.label} exercise ${eIdx + 1} ${isDone ? 'completed' : 'incomplete'}`}
+                className={[
+                  'w-9 h-9 rounded-full shrink-0 flex items-center justify-center transition-all duration-150 active:scale-[0.9] outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40',
+                  isDone
+                    ? meta.activeBg
+                    : 'bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-slate-300 hover:bg-slate-200/80 dark:hover:bg-white/15',
+                ].join(' ')}
+              >
+                {isDone ? (
+                  <CheckIcon className="w-4 h-4" />
+                ) : (
+                  <span className="tabular-nums text-xs font-bold">{eIdx + 1}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
       </div>
     );
   }

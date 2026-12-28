@@ -67,7 +67,7 @@ export function BottomNav({
         {/* Glassy sliding active capsule pill (no harsh outline) */}
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-full backdrop-blur-md shadow-[0_4px_12px_-4px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.65)] transition-[transform,background-color,color] duration-150 ease-out will-change-transform ${activeTheme.pill}`}
+          className={`pointer-events-none absolute top-1.5 bottom-1.5 left-1.5 rounded-full backdrop-blur-2xl shadow-[0_4px_12px_-4px_rgba(15,23,42,0.12),inset_0_1px_0_rgba(255,255,255,0.65)] transition-[transform,background-color,color] duration-150 ease-out will-change-transform ${activeTheme.pill}`}
           style={{
             width: `calc((100% - 12px - ${(tabs.length - 1) * 4}px) / ${tabs.length})`,
             transform: `translate3d(calc(${activeIndex} * (100% + 4px)), 0, 0)`,

@@ -260,6 +260,7 @@ export const TRANSLATIONS_EN = {
   'onboarding.exerciseDesc': 'One clean tap per exercise, without set boxes.',
   'onboarding.noneTitle': 'No Checkboxes',
   'onboarding.noneDesc': 'Clean reference list of targets and weights only.',
+  'onboarding.defaultBadge': 'Default',
   'settings.wakeLock': 'Keep Screen Awake',
   'settings.wakeLockSub': 'Prevent dimming during live workouts',
   'settings.profileHome': 'Profile & Home',

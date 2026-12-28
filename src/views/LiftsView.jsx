@@ -148,7 +148,7 @@ export function LiftsView({
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder={t('lifts.searchPlaceholder')}
                 aria-label={t('lifts.searchPlaceholder')}
-                className="glass-input-rose w-full min-h-[46px] rounded-full pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white/75 dark:bg-zinc-900/75 backdrop-blur-lg border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_20px_-10px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_22px_-10px_rgba(0,0,0,0.5)] transition focus:bg-white/90 dark:focus:bg-zinc-900/90 [&::-webkit-search-cancel-button]:hidden"
+                className="glass-input-rose w-full min-h-[46px] rounded-full pl-10 pr-10 text-sm text-slate-900 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 bg-white/82 dark:bg-zinc-900/82 backdrop-blur-2xl border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_6px_20px_-10px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_8px_22px_-10px_rgba(0,0,0,0.5)] transition focus:bg-white/92 dark:focus:bg-zinc-900/92 [&::-webkit-search-cancel-button]:hidden"
               />
               {query && (
                 <button
@@ -173,7 +173,7 @@ export function LiftsView({
               onClick={() => setDropdownOpen((prev) => !prev)}
               aria-haspopup="listbox"
               aria-expanded={dropdownOpen}
-              className="w-full min-h-[48px] px-4 rounded-2xl bg-white/75 dark:bg-zinc-900/75 backdrop-blur-lg border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_22px_-12px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_24px_-12px_rgba(0,0,0,0.5)] flex items-center justify-between gap-3 text-left active:scale-[0.99] transition outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+              className="w-full min-h-[48px] px-4 rounded-2xl bg-white/82 dark:bg-zinc-900/82 backdrop-blur-2xl border border-white/80 dark:border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.7),0_8px_22px_-12px_rgba(15,23,42,0.12)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.12),0_10px_24px_-12px_rgba(0,0,0,0.5)] flex items-center justify-between gap-3 text-left active:scale-[0.99] transition outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <span className={activeSplit ? activeSplit.glyph : 'text-rose-600'}>

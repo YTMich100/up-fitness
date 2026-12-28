@@ -191,7 +191,7 @@ export function StatsView({
           kpi.hero ? (
             <div
               key={kpi.label}
-              className="relative overflow-hidden rounded-3xl p-4 bg-amber-100/65 dark:bg-amber-500/18 backdrop-blur-xl shadow-[0_10px_28px_-12px_rgba(217,119,6,0.2),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.14)]"
+              className="relative overflow-hidden rounded-3xl p-4 bg-amber-100/75 dark:bg-amber-500/22 backdrop-blur-2xl shadow-[0_10px_28px_-12px_rgba(217,119,6,0.2),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.14)]"
             >
               <DottedIcon
                 name={kpi.icon}
@@ -207,7 +207,7 @@ export function StatsView({
           ) : (
             <div
               key={kpi.label}
-              className="relative overflow-hidden rounded-3xl p-4 bg-white/55 dark:bg-zinc-900/55 backdrop-blur-xl shadow-[0_10px_28px_-12px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]"
+              className="relative overflow-hidden rounded-3xl p-4 bg-white/72 dark:bg-zinc-900/72 backdrop-blur-2xl shadow-[0_10px_28px_-12px_rgba(15,23,42,0.1),inset_0_1px_0_rgba(255,255,255,0.65)] dark:shadow-[0_10px_28px_-12px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.12)]"
             >
               <DottedIcon
                 name={kpi.icon}

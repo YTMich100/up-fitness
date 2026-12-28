@@ -14,6 +14,7 @@ const MODE_OPTIONS = [
     id: 'exercise',
     titleKey: 'onboarding.exerciseTitle',
     descKey: 'onboarding.exerciseDesc',
+    isDefault: true,
   },
   {
     id: 'none',
@@ -68,15 +69,22 @@ export const LiveModeOnboardingModal = React.memo(function LiveModeOnboardingMod
                 ].join(' ')}
               >
                 <div className="min-w-0 space-y-0.5">
-                  <div
-                    className={[
-                      'text-sm font-bold leading-snug',
-                      selected
-                        ? 'text-cyan-900 dark:text-cyan-100'
-                        : 'text-slate-900 dark:text-slate-100',
-                    ].join(' ')}
-                  >
-                    {t(option.titleKey)}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span
+                      className={[
+                        'text-sm font-bold leading-snug',
+                        selected
+                          ? 'text-cyan-900 dark:text-cyan-100'
+                          : 'text-slate-900 dark:text-slate-100',
+                      ].join(' ')}
+                    >
+                      {t(option.titleKey)}
+                    </span>
+                    {option.isDefault && (
+                      <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold leading-none bg-cyan-500/15 dark:bg-cyan-400/20 text-cyan-700 dark:text-cyan-300">
+                        {t('onboarding.defaultBadge')}
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-400 leading-snug">
                     {t(option.descKey)}
