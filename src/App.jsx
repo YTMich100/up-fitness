@@ -471,6 +471,10 @@ export function App() {
       <LiveModeOnboardingModal
         open={onboardingOpen}
         initialMode={liveSessionMode}
+        language={language}
+        theme={theme}
+        isDark={isDark}
+        onUpdatePrefs={updatePrefs}
         onConfirm={handleConfirmLiveMode}
       />
         </>
