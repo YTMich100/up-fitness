@@ -12,6 +12,8 @@ export const SettingsPreferencesCard = React.memo(function SettingsPreferencesCa
   language = 'en',
   theme = 'light',
   defaultUnit = 'Kg',
+  deltaMode = 'start',
+  onChangeDeltaMode,
   liveSessionMode = 'exercise',
   hapticsEnabled = true,
   keepScreenAwake = true,
@@ -76,6 +78,21 @@ export const SettingsPreferencesCard = React.memo(function SettingsPreferencesCa
           options={[
             { id: 'Kg', label: 'kg' },
             { id: 'Lbs', label: 'lbs' },
+          ]}
+        />
+      </div>
+
+      {/* Default Improvement Mode 2-way sliding segmented control */}
+      <div className="space-y-1.5">
+        <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+          {t('settings.deltaMode')}
+        </span>
+        <SegmentedControl
+          value={deltaMode}
+          onChange={(next) => onChangeDeltaMode?.(next)}
+          options={[
+            { id: 'start', label: t('common.vsStart') },
+            { id: 'last', label: t('common.vsLast') },
           ]}
         />
       </div>

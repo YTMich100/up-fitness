@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { BottomSheet } from './BottomSheet.jsx';
 import { GlyphBadge } from './GlyphBadge.jsx';
 import { SettingsPreferencesCard } from './SettingsPreferencesCard.jsx';
-import { SegmentedControl, SpringToggle } from './SettingsControls.jsx';
+import { SpringToggle } from './SettingsControls.jsx';
 import { hydrateSessionType } from '../constants/workouts.js';
 import { useI18n } from '../hooks/useI18n.jsx';
 import { NO_AUTOFILL_PROPS } from '../utils/inputProps.js';
@@ -144,6 +144,8 @@ export const SettingsModal = React.memo(function SettingsModal({
           language={language}
           theme={theme}
           defaultUnit={defaultUnit}
+          deltaMode={deltaMode}
+          onChangeDeltaMode={onChangeDeltaMode}
           liveSessionMode={liveSessionMode}
           hapticsEnabled={hapticsEnabled}
           keepScreenAwake={keepScreenAwake}
@@ -233,22 +235,6 @@ export const SettingsModal = React.memo(function SettingsModal({
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Default delta mode */}
-        <div className="rounded-2xl bg-slate-50 dark:bg-[#1B1F28] border border-slate-200/80 dark:border-white/8 p-4 space-y-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            {t('settings.deltaMode')}
-          </h3>
-          <SegmentedControl
-            value={deltaMode}
-            onChange={(next) => onChangeDeltaMode(next)}
-            buttonHeight="min-h-[40px]"
-            options={[
-              { id: 'start', label: t('common.vsStart') },
-              { id: 'last', label: t('common.vsLast') },
-            ]}
-          />
         </div>
 
         {/* User Data Backup & Restore */}
