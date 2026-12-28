@@ -261,7 +261,7 @@ export const TRANSLATIONS_EN = {
   'onboarding.noneTitle': 'No Checkboxes',
   'onboarding.noneDesc': 'Clean reference list of targets and weights only.',
   'onboarding.defaultBadge': '(recommended)',
-  'onboarding.prefsTitle': 'Set up UP!',
+  'onboarding.prefsTitle': 'Set UP!',
   'onboarding.next': 'Next',
   'onboarding.back': 'Back',
   'onboarding.previewGreeting': 'Good morning',
