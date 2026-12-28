@@ -59,9 +59,9 @@ export const TRANSLATIONS_DA = {
 
   // Backup Reminder
   'backup.due': 'Tid til backup',
-  'backup.copied': 'Backupkode kopieret',
+  'backup.copied': 'Backup-fil gemt',
   'backup.sinceLast': '{count} træninger siden sidste backup',
-  'backup.copyCode': 'Kopiér kode',
+  'backup.copyCode': 'Gem backup',
   'backup.dismiss': 'Skjul backup-påmindelse',
 
   // Lifts
@@ -275,13 +275,13 @@ export const TRANSLATIONS_DA = {
   'settings.sessionSplits': 'Splits',
   'settings.deltaMode': 'Standard fremgangsvisning',
   'settings.userData': 'Brugerdata',
-  'settings.userDataDesc': 'Kopiér og gem denne kode et sikkert sted, så du kan gendanne dine træninger, hvis browserens cache nulstilles.',
-  'settings.copyDataCode': 'Kopiér datakode',
+  'settings.userDataDesc': 'Download en .json backup-fil med dine træninger, splits, løft og indstillinger, så du altid kan gendanne eller skifte enhed.',
+  'settings.copyDataCode': 'Eksportér backup-fil',
   'settings.pasteCodePlaceholder': 'Indsæt UP1-... datakode for at gendanne',
-  'settings.restoreData': 'Gendan data',
+  'settings.restoreData': 'Importér backup-fil',
   'settings.backupReminder': 'Backup-påmindelse',
   'settings.backupReminderSub': 'Påmind hver 10. træning ({count}/10)',
-  'settings.codeCopied': 'Datakode kopieret til udklipsholder.',
+  'settings.codeCopied': 'Backup-fil downloadet.',
   'settings.codeGenerated': 'Datakode klar. Tryk i feltet nedenfor for at kopiere.',
   'settings.restoreOk': 'Gendannede {sessions} træninger og {exercises} løft.',
   'settings.restoreErr': 'Kunne ikke gendanne brugerdata.',
@@ -294,7 +294,7 @@ export const TRANSLATIONS_DA = {
   'settings.howLinkedTitle': 'Koblede løft:',
   'settings.howLinkedDesc': 'Skriv navnet på et sporet løft i et split for hurtig logning af vægt direkte i træningen.',
   'settings.howBackupTitle': 'Private backups:',
-  'settings.howBackupDesc': 'Alt gemmes lokalt på din enhed. Kopiér din datakode når som helst som sikkerhed.',
+  'settings.howBackupDesc': 'Alt gemmes lokalt på din enhed. Eksportér en .json backup-fil når som helst som sikkerhed.',
 
   // Toasts
   'toast.saved': '{name} gemt',
@@ -302,7 +302,7 @@ export const TRANSLATIONS_DA = {
   'toast.started': '{name} startet',
   'toast.added': '{name} tilføjet',
   'toast.newPr': 'Ny PR · {name} {weight} {unit}',
-  'toast.codeReady': 'Datakode klar',
+  'toast.codeReady': 'Backup-fil gemt',
   'toast.restored': 'Gendannede {sessions} træninger · {lifts} løft',
   'toast.resetDone': 'Alle data nulstillet til 0',
 };

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { BottomSheet } from './BottomSheet.jsx';
 import { GlyphBadge } from './GlyphBadge.jsx';
 import { SettingsPreferencesCard } from './SettingsPreferencesCard.jsx';
@@ -42,8 +42,7 @@ export const SettingsModal = React.memo(function SettingsModal({
   pwaInstall,
 }) {
   const { t } = useI18n();
-  const [exportedCode, setExportedCode] = useState('');
-  const [pasteCode, setPasteCode] = useState('');
+  const fileInputRef = useRef(null);
   const [status, setStatus] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
   const [showBelowFold, setShowBelowFold] = useState(false);
@@ -53,39 +52,38 @@ export const SettingsModal = React.memo(function SettingsModal({
       const resetTimer = setTimeout(() => setShowBelowFold(false), 160);
       return () => clearTimeout(resetTimer);
     }
-    setExportedCode('');
-    setPasteCode('');
     setStatus(null);
     setConfirmReset(false);
     const foldTimer = setTimeout(() => setShowBelowFold(true), 190);
     return () => clearTimeout(foldTimer);
   }, [open]);
 
-  const handleCopyDataCode = async () => {
-    const code = onExport?.();
-    if (!code) return;
-    setExportedCode(code);
-    try {
-      await navigator.clipboard?.writeText(code);
-      setStatus({ ok: true, text: t('settings.codeCopied') });
-    } catch {
-      setStatus({ ok: true, text: t('settings.codeGenerated') });
-    }
+  const handleExportFile = () => {
+    const fileName = onExport?.();
+    if (!fileName) return;
+    setStatus({ ok: true, text: t('settings.codeCopied') });
   };
 
-  const handleRestoreCode = () => {
-    const result = onImport(pasteCode);
-    if (result?.ok) {
-      setPasteCode('');
-      setStatus({
-        ok: true,
-        text: t('settings.restoreOk', {
-          sessions: result.sessionsCount,
-          exercises: result.exercisesCount,
-        }),
-      });
-    } else {
-      setStatus({ ok: false, text: result?.error || t('settings.restoreErr') });
+  const handleImportFile = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const result = onImport(text);
+      if (result?.ok) {
+        setStatus({
+          ok: true,
+          text: t('settings.restoreOk', {
+            sessions: result.sessionsCount,
+            exercises: result.exercisesCount,
+          }),
+        });
+      } else {
+        setStatus({ ok: false, text: result?.error || t('settings.restoreErr') });
+      }
+    } catch {
+      setStatus({ ok: false, text: t('settings.restoreErr') });
     }
   };
 
@@ -248,42 +246,28 @@ export const SettingsModal = React.memo(function SettingsModal({
             </p>
           </div>
 
-          <button
-            type="button"
-            onClick={handleCopyDataCode}
-            className="cyan-cta w-full min-h-[46px] rounded-full px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98]"
-          >
-            <DownloadIcon className="w-4 h-4" />
-            <span>{t('settings.copyDataCode')}</span>
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={handleExportFile}
+              className="cyan-cta w-full min-h-[46px] rounded-full px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 active:scale-[0.98]"
+            >
+              <DownloadIcon className="w-4 h-4" />
+              <span>{t('settings.copyDataCode')}</span>
+            </button>
 
-          {exportedCode && (
-            <textarea
-              readOnly
-              rows={2}
-              value={exportedCode}
-              onFocus={(e) => e.target.select()}
-              aria-label={t('settings.copyDataCode')}
-              className="font-mono-tech w-full rounded-xl bg-white dark:bg-[#14171D] border border-cyan-200/90 dark:border-cyan-500/30 px-3 py-2 text-[11px] text-slate-700 dark:text-slate-200 resize-none break-all focus:outline-none"
-            />
-          )}
-
-          <div className="space-y-2 pt-1">
-            <textarea
-              rows={2}
-              name="field_restore_code_x1"
-              value={pasteCode}
-              onChange={(e) => setPasteCode(e.target.value)}
-              {...NO_AUTOFILL_PROPS}
-              placeholder={t('settings.pasteCodePlaceholder')}
-              aria-label={t('settings.pasteCodePlaceholder')}
-              className="glass-input font-mono-tech w-full rounded-xl px-3 py-2 text-[11px] resize-none"
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".json,application/json"
+              onChange={handleImportFile}
+              className="hidden"
+              aria-label={t('settings.restoreData')}
             />
             <button
               type="button"
-              onClick={handleRestoreCode}
-              disabled={!pasteCode.trim()}
-              className="w-full min-h-[44px] rounded-full px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 bg-white dark:bg-white/8 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/12 disabled:opacity-45 active:scale-[0.98] transition-all duration-150 ease-out"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full min-h-[44px] rounded-full px-3 text-xs font-semibold inline-flex items-center justify-center gap-1.5 bg-white dark:bg-white/8 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/12 active:scale-[0.98] transition-all duration-150 ease-out"
             >
               <UploadIcon className="w-4 h-4" />
               <span>{t('settings.restoreData')}</span>

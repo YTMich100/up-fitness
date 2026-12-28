@@ -67,16 +67,18 @@ export function createBackupPayload({
 }
 
 export function downloadBackupJson(payload) {
+  const fileName = `up-backup-${getTodayISO()}.json`;
   const json = JSON.stringify(payload, null, 2);
   const blob = new Blob([json], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = `up-backup-${getTodayISO()}.json`;
+  anchor.download = fileName;
   document.body.appendChild(anchor);
   anchor.click();
   document.body.removeChild(anchor);
-  URL.revokeObjectURL(url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return fileName;
 }
 
 function sanitizeTarget(target) {
@@ -285,23 +287,23 @@ export function parseAndValidateBackup(rawText) {
   try {
     const trimmed = String(rawText ?? '').trim();
     if (!trimmed) {
-      return { ok: false, error: 'Paste a valid User Data code to restore.' };
+      return { ok: false, error: 'Select a valid .json backup file to restore.' };
     }
     const decoded = decodeBackupCode(trimmed);
     parsed = decoded !== null ? decoded : JSON.parse(trimmed);
   } catch {
-    return { ok: false, error: 'Invalid User Data code. Please check the full code and try again.' };
+    return { ok: false, error: 'Invalid backup file. Please choose an exported UP! .json file.' };
   }
 
   const root = parsed && typeof parsed === 'object' && parsed.data ? parsed.data : parsed;
   if (!root || typeof root !== 'object') {
-    return { ok: false, error: 'Backup data is empty or unrecognized.' };
+    return { ok: false, error: 'Backup file is empty or unrecognized.' };
   }
 
   if (!Array.isArray(root.sessions) || !Array.isArray(root.exercises)) {
     return {
       ok: false,
-      error: 'User Data code is missing workouts or lifts.',
+      error: 'Backup file is missing workouts or lifts.',
     };
   }
 

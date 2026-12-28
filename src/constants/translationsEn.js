@@ -59,9 +59,9 @@ export const TRANSLATIONS_EN = {
 
   // Backup Reminder
   'backup.due': 'Backup due',
-  'backup.copied': 'Backup code copied',
+  'backup.copied': 'Backup file saved',
   'backup.sinceLast': '{count} sessions since last save',
-  'backup.copyCode': 'Copy Code',
+  'backup.copyCode': 'Save Backup',
   'backup.dismiss': 'Dismiss backup reminder',
 
   // Lifts
@@ -275,13 +275,13 @@ export const TRANSLATIONS_EN = {
   'settings.sessionSplits': 'Session Splits',
   'settings.deltaMode': 'Default Improvement Mode',
   'settings.userData': 'User Data',
-  'settings.userDataDesc': 'Copy and save this code somewhere safe so you can restore your workouts if your browser cache resets.',
-  'settings.copyDataCode': 'Copy Data Code',
+  'settings.userDataDesc': 'Download a .json backup file of your workouts, splits, lifts, and settings so you can restore anytime or switch devices.',
+  'settings.copyDataCode': 'Export Backup File',
   'settings.pasteCodePlaceholder': 'Paste UP1-... data code to restore',
-  'settings.restoreData': 'Restore Data',
+  'settings.restoreData': 'Import Backup File',
   'settings.backupReminder': 'Backup Reminder',
   'settings.backupReminderSub': 'Remind every 10 sessions ({count}/10)',
-  'settings.codeCopied': 'User Data code copied to clipboard.',
+  'settings.codeCopied': 'Backup file downloaded.',
   'settings.codeGenerated': 'Data code generated — tap the box below to copy.',
   'settings.restoreOk': 'Restored {sessions} sessions & {exercises} exercises.',
   'settings.restoreErr': 'Could not restore User Data.',
@@ -294,7 +294,7 @@ export const TRANSLATIONS_EN = {
   'settings.howLinkedTitle': 'Auto-linked lifts:',
   'settings.howLinkedDesc': 'Type a tracked lift name in a split to lock it in with tap-to-log weights.',
   'settings.howBackupTitle': 'Private backups:',
-  'settings.howBackupDesc': 'Everything stays in local storage. Copy and save your User Data code anytime to restore.',
+  'settings.howBackupDesc': 'Everything stays in local storage. Export a .json backup file anytime to restore.',
 
   // Toasts
   'toast.saved': '{name} saved',
@@ -302,7 +302,7 @@ export const TRANSLATIONS_EN = {
   'toast.started': '{name} started',
   'toast.added': '{name} added',
   'toast.newPr': 'New PR · {name} {weight} {unit}',
-  'toast.codeReady': 'User Data code ready',
+  'toast.codeReady': 'Backup file saved',
   'toast.restored': 'Restored {sessions} sessions · {lifts} lifts',
   'toast.resetDone': 'All data reset to 0',
 };

@@ -29,7 +29,7 @@ const FEATURES = [
     tint: 'bg-amber-500/14 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300',
     title: 'Private & Offline',
     description:
-      'Open source with no sign-ups or servers. Your workouts stay on your device, with UP1-... backup codes when you switch phones.',
+      'Open source with no sign-ups or servers. Your workouts stay on your device, with exportable .json backup files when you switch phones.',
   },
   {
     id: 'gym',

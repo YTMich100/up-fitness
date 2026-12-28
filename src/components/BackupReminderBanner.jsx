@@ -14,14 +14,9 @@ export function BackupReminderBanner({
   const { t } = useI18n();
   const [copied, setCopied] = useState(false);
 
-  const handleCopy = async () => {
-    const code = onCopyCode?.();
-    if (!code) return;
-    try {
-      await navigator.clipboard?.writeText(code);
-    } catch {
-      // Code still returned & counter reset; toast confirms action
-    }
+  const handleCopy = () => {
+    const fileName = onCopyCode?.();
+    if (!fileName) return;
     setCopied(true);
   };
 

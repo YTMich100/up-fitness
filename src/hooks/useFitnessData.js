@@ -4,7 +4,7 @@ import {
   STORAGE_KEYS,
   createId,
   createBackupPayload,
-  encodeBackupCode,
+  downloadBackupJson,
   parseAndValidateBackup,
 } from '../utils/storage.js';
 import { getTodayISO } from '../utils/dates.js';
@@ -440,11 +440,11 @@ export function useFitnessData() {
   const exportData = useCallback(() => {
     const cleanPrefs = { ...DEFAULT_PREFS, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, liveSessionMode, sessionsSinceLastBackup: 0 };
     const payload = createBackupPayload({ sessions, exercises, sessionTypes, fullbodyChecklist, prefs: cleanPrefs });
-    const code = encodeBackupCode(payload);
+    const fileName = downloadBackupJson(payload);
     setPrefs((prev) => ({ ...DEFAULT_PREFS, ...(prev || {}), sessionsSinceLastBackup: 0 }));
     triggerHaptic(HAPTIC.save);
     triggerPulse('session', translate(language, 'toast.codeReady'));
-    return code;
+    return fileName;
   }, [sessions, exercises, sessionTypes, fullbodyChecklist, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, liveSessionMode, setPrefs, triggerPulse]);
 
   const importData = useCallback(

@@ -16,7 +16,7 @@ const SECTIONS = [
     title: 'Data stored locally on your device',
     paragraphs: [
       'All workout information is stored solely in your browser on your own device using localStorage (under the app keys for sessions, splits, exercises, active workout checklist, and preferences). This can include your logged sessions, custom splits, lift names, weight or cardio entries, optional display name, and settings such as language, theme, and units.',
-      'This storage is strictly necessary for the app to function offline and remember your workouts between visits (the functional storage exemption under EU ePrivacy rules). It is never uploaded to a UP! server and only leaves your device if you manually copy a UP1-... backup code in Settings.',
+      'This storage is strictly necessary for the app to function offline and remember your workouts between visits (the functional storage exemption under EU ePrivacy rules). It is never uploaded to a UP! server and only leaves your device if you manually export a .json backup file in Settings.',
     ],
   },
   {
@@ -44,7 +44,7 @@ const SECTIONS = [
       'Because your workout records stay exclusively on your device, you control them directly without needing to submit a support request:',
     ],
     bullets: [
-      'Access and portability (GDPR Arts. 15 and 20): open Settings and tap Copy Data Code to export a readable backup of all stored workout data.',
+      'Access and portability (GDPR Arts. 15 and 20): open Settings and tap Export Backup File to download a readable .json backup of all stored workout data.',
       'Rectification (GDPR Art. 16): edit any session, split, lift, entry, or display name directly inside the app.',
       'Erasure (GDPR Art. 17 / CCPA deletion): open Settings and tap Reset All Data to 0, or clear site data for this domain in your browser settings.',
       'Right to complain (GDPR Art. 77): you may lodge a complaint with your local data protection authority (for example, Datatilsynet in Denmark or your national EU supervisory authority).',
