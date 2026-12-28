@@ -26,6 +26,7 @@ export const SettingsModal = React.memo(function SettingsModal({
   theme = 'light',
   language = 'en',
   defaultUnit = 'Kg',
+  liveSessionMode = 'exercise',
   hapticsEnabled = true,
   keepScreenAwake = true,
   backupReminderEnabled = true,
@@ -45,13 +46,19 @@ export const SettingsModal = React.memo(function SettingsModal({
   const [pasteCode, setPasteCode] = useState('');
   const [status, setStatus] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [showBelowFold, setShowBelowFold] = useState(false);
 
   useEffect(() => {
-    if (!open) return;
+    if (!open) {
+      const resetTimer = setTimeout(() => setShowBelowFold(false), 160);
+      return () => clearTimeout(resetTimer);
+    }
     setExportedCode('');
     setPasteCode('');
     setStatus(null);
     setConfirmReset(false);
+    const foldTimer = setTimeout(() => setShowBelowFold(true), 190);
+    return () => clearTimeout(foldTimer);
   }, [open]);
 
   const handleCopyDataCode = async () => {
@@ -132,18 +139,24 @@ export const SettingsModal = React.memo(function SettingsModal({
           </div>
         )}
 
-        {/* Preferences: Language, Theme, Default Unit, Haptics, Keep Screen Awake */}
+        {/* Preferences: Language, Theme, Default Unit, Live Style, Haptics, Keep Screen Awake */}
         <SettingsPreferencesCard
           language={language}
           theme={theme}
           defaultUnit={defaultUnit}
+          liveSessionMode={liveSessionMode}
           hapticsEnabled={hapticsEnabled}
           keepScreenAwake={keepScreenAwake}
           onUpdatePrefs={onUpdatePrefs}
         />
 
+        {showBelowFold && (
+        <>
         {/* Profile & Homepage Greeting */}
-        <div className="rounded-2xl bg-slate-50 dark:bg-[#1B1F28] border border-slate-200/80 dark:border-white/8 p-4 space-y-3.5">
+        <div
+          className="rounded-2xl bg-slate-50 dark:bg-[#1B1F28] border border-slate-200/80 dark:border-white/8 p-4 space-y-3.5"
+          style={{ contentVisibility: 'auto', containIntrinsicSize: 'auto 160px' }}
+        >
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             {t('settings.profileHome')}
           </h3>
@@ -370,6 +383,8 @@ export const SettingsModal = React.memo(function SettingsModal({
           <TrashIcon className="w-4 h-4" />
           <span>{confirmReset ? t('settings.resetConfirm') : t('settings.resetBtn')}</span>
         </button>
+        </>
+        )}
       </div>
     </BottomSheet>
   );

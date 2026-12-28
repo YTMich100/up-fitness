@@ -34,6 +34,7 @@ export function SessionView({
   sessionTypes,
   exercises = [],
   deltaMode = 'start',
+  liveSessionMode = 'exercise',
   onBack,
   onToggleSet,
   onResetSets,
@@ -68,31 +69,45 @@ export function SessionView({
   const targets = meta.targets || [];
   const completedMap = activeSession.completedSets || {};
 
-  const { totalSets, completedSets } = targets.reduce(
+  const { totalSets, completedSets, totalExercises, completedExercises } = targets.reduce(
     (acc, item) => {
       const isLinked = Boolean(findLinkedExercise(item.label, exercises));
       const spec = getTargetSpec(item, isLinked);
       acc.totalSets += spec.total;
       if (spec.isMulti) {
+        acc.totalExercises += spec.exercisesCount;
         for (let eIdx = 0; eIdx < spec.exercisesCount; eIdx += 1) {
           const key = `${item.id}__m${eIdx + 1}`;
-          acc.completedSets += Math.min(spec.setsEach, Number(completedMap[key]) || 0);
+          const done = Math.min(spec.setsEach, Number(completedMap[key]) || 0);
+          acc.completedSets += done;
+          if (done >= spec.setsEach) acc.completedExercises += 1;
         }
       } else {
+        acc.totalExercises += 1;
         const raw = Number(completedMap[item.id] ?? (isLinked ? completedMap[`${item.id}__m1`] : 0)) || 0;
-        acc.completedSets += Math.min(spec.total, raw);
+        const done = Math.min(spec.total, raw);
+        acc.completedSets += done;
+        if (done >= spec.total) acc.completedExercises += 1;
       }
       return acc;
     },
-    { totalSets: 0, completedSets: 0 }
+    { totalSets: 0, completedSets: 0, totalExercises: 0, completedExercises: 0 }
   );
 
-  const progressPct = totalSets > 0 ? Math.round((completedSets / totalSets) * 100) : 0;
-  const isComplete = totalSets > 0 && completedSets === totalSets;
+  const isExerciseMode = liveSessionMode === 'exercise';
+  const isNoneMode = liveSessionMode === 'none';
+  const progressTotal = isExerciseMode ? totalExercises : totalSets;
+  const progressDone = isExerciseMode ? completedExercises : completedSets;
+  const progressPct = progressTotal > 0 ? Math.round((progressDone / progressTotal) * 100) : 0;
+  const isComplete = !isNoneMode && progressTotal > 0 && progressDone === progressTotal;
 
-  const handleToggleSet = (targetKey, setIdx) => {
+  const handleToggleSet = (targetKey, setIdx, exactCount) => {
     if (!eHintDismissed) setEHintDismissed(true);
-    onToggleSet(targetKey, setIdx);
+    onToggleSet(targetKey, setIdx, exactCount);
+  };
+
+  const handleToggleExercise = (targetKey, targetSets, isDone) => {
+    handleToggleSet(targetKey, 0, isDone ? 0 : targetSets);
   };
 
   const handleDiscard = () => {
@@ -132,7 +147,7 @@ export function SessionView({
                   <span
                     className={`tabular-nums px-1.5 py-0.5 rounded-full text-[10px] font-bold tracking-wide shrink-0 ${meta.bg} ${meta.text}`}
                   >
-                    {completedSets}/{totalSets}
+                    {progressDone}/{progressTotal}
                   </span>
                 )}
               </div>
@@ -143,11 +158,11 @@ export function SessionView({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            {totalSets > 0 && (
+            {!isNoneMode && progressTotal > 0 && (
               <button
                 type="button"
                 onClick={onResetSets}
-                disabled={completedSets === 0}
+                disabled={progressDone === 0}
                 aria-label={t('session.resetSets')}
                 title={t('session.resetSets')}
                 className="glass-chrome w-9 h-9 rounded-full text-slate-600 dark:text-slate-300 hover:text-cyan-700 dark:hover:text-cyan-400 disabled:opacity-35 flex items-center justify-center active:scale-[0.94] transition"
@@ -167,11 +182,14 @@ export function SessionView({
           </div>
         </div>
 
-        {totalSets > 0 && (
+        {!isNoneMode && progressTotal > 0 && (
           <div className="space-y-1">
             <div className="flex items-center justify-between text-[11px]">
               <span className="tabular-nums font-semibold text-slate-700 dark:text-slate-300">
-                {completedSets}/{totalSets} {totalSets === 1 ? t('common.set') : t('common.sets')}
+                {progressDone}/{progressTotal}{' '}
+                {isExerciseMode
+                  ? (progressTotal === 1 ? t('session.exercise') : t('session.exercises'))
+                  : (progressTotal === 1 ? t('common.set') : t('common.sets'))}
               </span>
               <span className="tabular-nums font-semibold text-cyan-700 dark:text-cyan-400">
                 {progressPct}%
@@ -193,7 +211,12 @@ export function SessionView({
           <div className="flex items-center justify-between px-1">
             <h2 className="text-sm font-bold text-slate-900 dark:text-slate-100">{t('session.targetsChecklist')}</h2>
             <span className="tabular-nums text-[11px] font-medium text-slate-500 dark:text-slate-400">
-              {t('session.setsTotal', { count: totalSets, unit: totalSets === 1 ? t('common.set') : t('common.sets') })}
+              {isExerciseMode
+                ? t('session.exercisesTotal', {
+                    count: totalExercises,
+                    unit: totalExercises === 1 ? t('session.exercise') : t('session.exercises'),
+                  })
+                : t('session.setsTotal', { count: totalSets, unit: totalSets === 1 ? t('common.set') : t('common.sets') })}
             </span>
           </div>
 
@@ -234,7 +257,9 @@ export function SessionView({
                   completedMap={completedMap}
                   exercises={exercises}
                   deltaMode={deltaMode}
+                  liveSessionMode={liveSessionMode}
                   onToggleSet={handleToggleSet}
+                  onToggleExercise={handleToggleExercise}
                   onQuickLogLift={onQuickLogLift}
                 />
               ))}

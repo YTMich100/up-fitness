@@ -32,6 +32,7 @@ const DEFAULT_PREFS = {
   keepScreenAwake: true,
   backupReminderEnabled: true,
   sessionsSinceLastBackup: 0,
+  liveSessionMode: 'exercise',
 };
 
 export function useFitnessData() {
@@ -55,6 +56,7 @@ export function useFitnessData() {
   const keepScreenAwake = prefs.keepScreenAwake !== false;
   const backupReminderEnabled = prefs.backupReminderEnabled !== false;
   const sessionsSinceLastBackup = Math.max(0, Math.floor(Number(prefs.sessionsSinceLastBackup) || 0));
+  const liveSessionMode = prefs.liveSessionMode === 'sets' || prefs.liveSessionMode === 'none' ? prefs.liveSessionMode : 'exercise';
 
   useEffect(() => {
     setHapticsEnabled(hapticsEnabled);
@@ -244,12 +246,12 @@ export function useFitnessData() {
   );
 
   const toggleActiveSet = useCallback(
-    (targetId, setIndex) => {
+    (targetId, setIndex, exactCount) => {
       triggerHaptic(HAPTIC.tick);
       setActiveSession((prev) => {
         if (!prev) return prev;
         const current = Number(prev.completedSets?.[targetId]) || 0;
-        const nextCount = setIndex + 1 === current ? setIndex : setIndex + 1;
+        const nextCount = typeof exactCount === 'number' ? exactCount : (setIndex + 1 === current ? setIndex : setIndex + 1);
         return {
           ...prev,
           completedSets: { ...prev.completedSets, [targetId]: nextCount },
@@ -436,14 +438,14 @@ export function useFitnessData() {
 
   // --- Backup / Restore / Reset ---
   const exportData = useCallback(() => {
-    const cleanPrefs = { ...DEFAULT_PREFS, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, sessionsSinceLastBackup: 0 };
+    const cleanPrefs = { ...DEFAULT_PREFS, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, liveSessionMode, sessionsSinceLastBackup: 0 };
     const payload = createBackupPayload({ sessions, exercises, sessionTypes, fullbodyChecklist, prefs: cleanPrefs });
     const code = encodeBackupCode(payload);
     setPrefs((prev) => ({ ...DEFAULT_PREFS, ...(prev || {}), sessionsSinceLastBackup: 0 }));
     triggerHaptic(HAPTIC.save);
     triggerPulse('session', translate(language, 'toast.codeReady'));
     return code;
-  }, [sessions, exercises, sessionTypes, fullbodyChecklist, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, setPrefs, triggerPulse]);
+  }, [sessions, exercises, sessionTypes, fullbodyChecklist, deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, liveSessionMode, setPrefs, triggerPulse]);
 
   const importData = useCallback(
     (rawCode) => {
@@ -477,7 +479,7 @@ export function useFitnessData() {
 
   return {
     sessions, exercises, sessionTypes, activeSession, pulseEvent,
-    deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, sessionsSinceLastBackup,
+    deltaMode, displayName, showHomeInsight, theme, defaultUnit, language, hapticsEnabled, keepScreenAwake, backupReminderEnabled, sessionsSinceLastBackup, liveSessionMode,
     updatePrefs, setDeltaMode, setDisplayName, setShowHomeInsight,
     saveSessionType, deleteSessionType,
     addSession, updateSession, deleteSession,

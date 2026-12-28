@@ -12,7 +12,6 @@ const activeSheetLocks =
 function syncScrollLock() {
   if (typeof document === 'undefined') return;
   const locked = activeSheetLocks.size > 0;
-  document.documentElement.style.overflow = locked ? 'hidden' : '';
   document.body.style.overflow = locked ? 'hidden' : '';
 }
 
@@ -130,13 +129,16 @@ export function BottomSheet({
     }
   }, [scrollResetKey, open]);
 
-  // Per-instance scroll lock (always released on close or unmount)
+  // Per-instance scroll lock (deferred 1 frame so slide-up starts without reflow jank)
   useEffect(() => {
     if (!open) return undefined;
     const token = lockTokenRef.current;
-    activeSheetLocks.add(token);
-    syncScrollLock();
+    const rafId = requestAnimationFrame(() => {
+      activeSheetLocks.add(token);
+      syncScrollLock();
+    });
     return () => {
+      cancelAnimationFrame(rafId);
       activeSheetLocks.delete(token);
       syncScrollLock();
     };

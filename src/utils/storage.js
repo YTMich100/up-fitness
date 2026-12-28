@@ -15,6 +15,7 @@ export const STORAGE_KEYS = {
   fullbody: 'up_fullbody_v1',
   prefs: 'up_prefs_v1',
   eHintDismissed: 'up_ehint_dismissed_v1',
+  hasSetLiveSessionMode: 'hasSetLiveSessionMode',
 };
 
 export function createId(prefix = 'id') {
@@ -37,6 +38,7 @@ function sanitizePrefs(rawPrefs = {}) {
     keepScreenAwake: p.keepScreenAwake !== false,
     backupReminderEnabled: p.backupReminderEnabled !== false,
     sessionsSinceLastBackup: Math.max(0, Math.floor(Number(p.sessionsSinceLastBackup) || 0)),
+    liveSessionMode: p.liveSessionMode === 'sets' || p.liveSessionMode === 'none' ? p.liveSessionMode : 'exercise',
   };
 }
 
@@ -237,6 +239,7 @@ export function encodeBackupCode(payload) {
     wl: p.keepScreenAwake === false ? 0 : undefined,
     br: p.backupReminderEnabled === false ? 0 : undefined,
     sb: p.sessionsSinceLastBackup > 0 ? p.sessionsSinceLastBackup : undefined,
+    lm: p.liveSessionMode !== 'exercise' ? p.liveSessionMode : undefined,
   };
   const json = JSON.stringify(compact);
   const bytes = new TextEncoder().encode(json);
@@ -270,6 +273,7 @@ export function decodeBackupCode(rawInput) {
         keepScreenAwake: compact.wl !== 0,
         backupReminderEnabled: compact.br !== 0,
         sessionsSinceLastBackup: compact.sb,
+        liveSessionMode: compact.lm,
       }),
     };
   }

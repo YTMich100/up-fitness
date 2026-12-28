@@ -1,6 +1,8 @@
 import React from 'react';
 import { useI18n } from '../hooks/useI18n.jsx';
+import { STORAGE_KEYS } from '../utils/storage.js';
 import { SegmentedControl, SpringToggle } from './SettingsControls.jsx';
+import { LiveModePreviewCard } from './LiveModePreviewCard.jsx';
 
 /**
  * Clean Preferences card inside Settings grouping Language, Theme, Default Unit,
@@ -10,11 +12,21 @@ export const SettingsPreferencesCard = React.memo(function SettingsPreferencesCa
   language = 'en',
   theme = 'light',
   defaultUnit = 'Kg',
+  liveSessionMode = 'exercise',
   hapticsEnabled = true,
   keepScreenAwake = true,
   onUpdatePrefs,
 }) {
   const { t } = useI18n();
+
+  const handleLiveModeChange = (next) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.hasSetLiveSessionMode, 'true');
+    } catch {
+      // Ignore storage access restrictions
+    }
+    onUpdatePrefs?.({ liveSessionMode: next });
+  };
 
   return (
     <div className="rounded-2xl bg-slate-50 dark:bg-[#1B1F28] border border-slate-200/80 dark:border-white/8 p-4 space-y-3.5">
@@ -64,6 +76,25 @@ export const SettingsPreferencesCard = React.memo(function SettingsPreferencesCa
           options={[
             { id: 'Kg', label: 'kg' },
             { id: 'Lbs', label: 'lbs' },
+          ]}
+        />
+      </div>
+
+      <hr className="divider-dotted" />
+
+      {/* Live Session Style with live visual preview above the 3-way sliding control */}
+      <div className="space-y-2.5">
+        <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
+          {t('settings.liveStyle')}
+        </span>
+        <LiveModePreviewCard mode={liveSessionMode} />
+        <SegmentedControl
+          value={liveSessionMode}
+          onChange={handleLiveModeChange}
+          options={[
+            { id: 'sets', label: t('settings.liveStyleSets') },
+            { id: 'exercise', label: t('settings.liveStyleExercise') },
+            { id: 'none', label: t('settings.liveStyleNone') },
           ]}
         />
       </div>

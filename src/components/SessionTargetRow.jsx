@@ -1,5 +1,6 @@
 import React from 'react';
 import { DottedIcon } from './DottedIcon.jsx';
+import { SessionExerciseRow } from './SessionExerciseRow.jsx';
 import { CheckIcon } from '../constants/glyphs.jsx';
 import { findLinkedExercise, getTargetSpec } from '../constants/workouts.js';
 import {
@@ -54,7 +55,9 @@ export function SessionTargetRow({
   completedMap,
   exercises = [],
   deltaMode = 'start',
+  liveSessionMode = 'exercise',
   onToggleSet,
+  onToggleExercise,
   onQuickLogLift,
 }) {
   const linkedLift = findLinkedExercise(item.label, exercises);
@@ -64,6 +67,23 @@ export function SessionTargetRow({
     ? formatWeightDisplay(latestWeight?.raw || '0', linkedLift.unit, linkedLift.perSide)
     : null;
   const prBadge = linkedLift ? getTodayPrBadge(linkedLift, deltaMode) : '';
+
+  if (liveSessionMode !== 'sets') {
+    return (
+      <SessionExerciseRow
+        mode={liveSessionMode}
+        item={item}
+        spec={spec}
+        meta={meta}
+        linkedLift={linkedLift}
+        weightDisplay={weightDisplay}
+        prBadge={prBadge}
+        completedMap={completedMap}
+        onToggleExercise={onToggleExercise}
+        onQuickLogLift={onQuickLogLift}
+      />
+    );
+  }
 
   // Auto-linked lifts: plain inline weight on line 1, right-aligned square w-9 checkboxes on line 2
   if (linkedLift) {

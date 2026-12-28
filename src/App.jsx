@@ -1,5 +1,6 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { useFitnessData } from './hooks/useFitnessData.js';
+import { STORAGE_KEYS } from './utils/storage.js';
 import { useTheme } from './hooks/useTheme.js';
 import { useWakeLock } from './hooks/useWakeLock.js';
 import { usePwaInstall } from './hooks/usePwaInstall.js';
@@ -17,6 +18,7 @@ import { ExerciseFormModal } from './components/ExerciseFormModal.jsx';
 import { ExerciseDetailModal } from './components/ExerciseDetailModal.jsx';
 import { QuickWeightSheet } from './components/QuickWeightSheet.jsx';
 import { SettingsModal } from './components/SettingsModal.jsx';
+import { LiveModeOnboardingModal } from './components/LiveModeOnboardingModal.jsx';
 import { HomeView } from './views/HomeView.jsx';
 import { getLatestEntry } from './utils/weight.js';
 import { LiftsView } from './views/LiftsView.jsx';
@@ -39,6 +41,7 @@ export function App() {
     keepScreenAwake,
     backupReminderEnabled,
     sessionsSinceLastBackup,
+    liveSessionMode,
     pulseEvent,
     updatePrefs,
     setDeltaMode,
@@ -82,8 +85,33 @@ export function App() {
   const [previewSessionId, setPreviewSessionId] = useState(null);
   const [quickWeightExerciseId, setQuickWeightExerciseId] = useState(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [onboardingOpen, setOnboardingOpen] = useState(false);
   const pwaInstall = usePwaInstall();
   const { route, navigateToApp, navigateToPrivacy, navigateBackFromPrivacy } = useRoute();
+
+  // First-load Live Session Style picker (strictly on /app, never on / or /privacy)
+  useEffect(() => {
+    if (route !== 'app' || typeof window === 'undefined') return undefined;
+    let timer = null;
+    try {
+      if (window.localStorage.getItem(STORAGE_KEYS.hasSetLiveSessionMode) !== 'true') {
+        timer = setTimeout(() => setOnboardingOpen(true), 120);
+      }
+    } catch {
+      // Ignore storage access restrictions
+    }
+    return () => { if (timer) clearTimeout(timer); };
+  }, [route]);
+
+  const handleConfirmLiveMode = useCallback((mode) => {
+    try {
+      window.localStorage.setItem(STORAGE_KEYS.hasSetLiveSessionMode, 'true');
+    } catch {
+      // Ignore storage access restrictions
+    }
+    updatePrefs({ liveSessionMode: mode });
+    setOnboardingOpen(false);
+  }, [updatePrefs]);
 
   // Handle home-screen shortcut launch parameters (?tab=lifts|stats, ?action=log)
   useEffect(() => {
@@ -172,17 +200,19 @@ export function App() {
     setActiveTab('home');
   };
 
-  const openNewSplit = () => {
+  const closeSettings = useCallback(() => setSettingsOpen(false), []);
+
+  const openNewSplit = useCallback(() => {
     setSessionModalState((prev) => ({ ...prev, open: false }));
     setSettingsOpen(false);
     setSplitModalState({ open: true, editingType: null });
-  };
+  }, []);
 
-  const openEditSplit = (splitType) => {
+  const openEditSplit = useCallback((splitType) => {
     setSessionModalState((prev) => ({ ...prev, open: false }));
     setSettingsOpen(false);
     setSplitModalState({ open: true, editingType: splitType });
-  };
+  }, []);
 
   const openAddExercise = () => {
     setEditingExercise(null);
@@ -299,6 +329,7 @@ export function App() {
               sessionTypes={sessionTypes}
               exercises={exercises}
               deltaMode={deltaMode}
+              liveSessionMode={liveSessionMode}
               onBack={() => handleChangeTab('home')}
               onToggleSet={toggleActiveSet}
               onResetSets={resetActiveSets}
@@ -412,7 +443,7 @@ export function App() {
 
       <SettingsModal
         open={settingsOpen}
-        onClose={() => setSettingsOpen(false)}
+        onClose={closeSettings}
         deltaMode={deltaMode}
         onChangeDeltaMode={setDeltaMode}
         displayName={displayName}
@@ -421,6 +452,7 @@ export function App() {
         onChangeShowHomeInsight={setShowHomeInsight}
         theme={theme}
         defaultUnit={defaultUnit}
+        liveSessionMode={liveSessionMode}
         language={language}
         hapticsEnabled={hapticsEnabled}
         keepScreenAwake={keepScreenAwake}
@@ -435,6 +467,11 @@ export function App() {
         onResetAll={resetAllData}
         onOpenPrivacy={navigateToPrivacy}
         pwaInstall={pwaInstall}
+      />
+      <LiveModeOnboardingModal
+        open={onboardingOpen}
+        initialMode={liveSessionMode}
+        onConfirm={handleConfirmLiveMode}
       />
         </>
       )}
