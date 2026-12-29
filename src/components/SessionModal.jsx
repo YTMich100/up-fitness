@@ -92,6 +92,7 @@ export const SessionModal = React.memo(function SessionModal({
       open={open}
       onClose={onClose}
       title={editingSession ? t('sessionModal.editTitle') : t('sessionModal.logTitle')}
+      expandable
     >
       <div className="space-y-4 pb-2">
         <div>

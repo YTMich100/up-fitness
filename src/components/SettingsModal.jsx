@@ -107,6 +107,7 @@ export const SettingsModal = React.memo(function SettingsModal({
       open={open}
       onClose={onClose}
       title={t('settings.title')}
+      expandable
     >
       <div className="space-y-4 pb-3">
         {/* Install App Card (hidden automatically when running standalone) */}

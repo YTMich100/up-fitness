@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState, useCallback } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import { CloseIcon } from '../constants/glyphs.jsx';
 import { ConfirmDiscardDialog } from './ConfirmDiscardDialog.jsx';
 
@@ -58,11 +58,11 @@ export function BottomSheet({
   children,
 }) {
   const [isMounted, setIsMounted] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const lockTokenRef = useRef(Symbol('sheet-lock'));
+  const scrimRef = useRef(null);
   const sheetRef = useRef(null);
   const bodyRef = useRef(null);
   const onCloseRef = useRef(onClose);
@@ -91,11 +91,7 @@ export function BottomSheet({
     expandableRef.current = expandable;
   }, [expandable]);
 
-  const canExpandSheet = useCallback(() => {
-    if (expandableRef.current) return true;
-    const bodyEl = bodyRef.current;
-    return Boolean(bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 24);
-  }, []);
+  const canExpandSheet = useCallback(() => Boolean(expandableRef.current), []);
 
   const applyTransformDirect = useCallback((offsetPx, transition = 'none') => {
     const el = sheetRef.current;
@@ -104,7 +100,12 @@ export function BottomSheet({
     el.style.transform = `translate3d(0, ${offsetPx}px, 0)`;
   }, []);
 
-  // Phase 1: Mount/unmount lifecycle with strict timeout cleanup
+  // Collapse immediately if current sheet/step becomes non-expandable
+  useEffect(() => {
+    if (!expandable) setIsExpanded(false);
+  }, [expandable]);
+
+  // Phase 1: Mount/unmount lifecycle with imperative close animation
   useEffect(() => {
     setShowConfirm(false);
     setIsExpanded(false);
@@ -116,7 +117,17 @@ export function BottomSheet({
       return undefined;
     }
 
-    setIsVisible(false);
+    const el = sheetRef.current;
+    const scrim = scrimRef.current;
+    if (el) {
+      el.style.transition = CLOSE_TRANSITION;
+      el.style.transform = 'translate3d(0, 100%, 0)';
+    }
+    if (scrim) {
+      scrim.style.transition = 'opacity 150ms ease-out';
+      scrim.style.opacity = '0';
+    }
+
     const closeTimer = setTimeout(() => {
       setIsMounted(false);
     }, 160);
@@ -124,16 +135,34 @@ export function BottomSheet({
     return () => clearTimeout(closeTimer);
   }, [open]);
 
-  // Phase 2: Wait for DOM commit, then slide up strictly on GPU via double rAF
-  useEffect(() => {
+  // Phase 2: Paint offscreen first, then slide up purely via DOM/GPU (zero React re-render)
+  useLayoutEffect(() => {
     if (!open || !isMounted) return undefined;
+
+    const el = sheetRef.current;
+    const scrim = scrimRef.current;
+    if (el) {
+      el.style.transition = 'none';
+      el.style.transform = 'translate3d(0, 100%, 0)';
+    }
+    if (scrim) {
+      scrim.style.transition = 'none';
+      scrim.style.opacity = '0';
+    }
 
     let raf1 = null;
     let raf2 = null;
 
     raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
-        setIsVisible(true);
+        if (sheetRef.current) {
+          sheetRef.current.style.transition = OPEN_TRANSITION;
+          sheetRef.current.style.transform = 'translate3d(0, 0, 0)';
+        }
+        if (scrimRef.current) {
+          scrimRef.current.style.transition = 'opacity 180ms ease-out';
+          scrimRef.current.style.opacity = '1';
+        }
       });
     });
 
@@ -142,24 +171,6 @@ export function BottomSheet({
       if (raf2 !== null) cancelAnimationFrame(raf2);
     };
   }, [open, isMounted]);
-
-  // Sync open/close slide transforms directly on DOM so dragging never re-renders
-  useEffect(() => {
-    const el = sheetRef.current;
-    if (!el) return;
-    if (dragStateRef.current.active) return;
-
-    if (open && isVisible) {
-      el.style.transition = OPEN_TRANSITION;
-      el.style.transform = 'translate3d(0, 0, 0)';
-    } else if (!open) {
-      el.style.transition = CLOSE_TRANSITION;
-      el.style.transform = 'translate3d(0, 100%, 0)';
-    } else {
-      el.style.transition = 'none';
-      el.style.transform = 'translate3d(0, 100%, 0)';
-    }
-  }, [open, isVisible, isMounted]);
 
   // Reset scroll & collapse when switching multi-step wizard steps
   useEffect(() => {
@@ -368,15 +379,15 @@ export function BottomSheet({
         aria-modal="true"
         aria-label={title || 'Modal'}
       >
-        {/* Simple GPU opacity scrim */}
+        {/* Simple GPU opacity scrim controlled imperatively to avoid first-open re-render */}
         <button
+          ref={scrimRef}
           type="button"
           aria-label="Close modal"
           onClick={requestDismiss}
           className={[
-            'fixed inset-0 bg-black/45 dark:bg-black/65 transition-opacity duration-150 ease-out will-change-[opacity] focus:outline-none',
+            'fixed inset-0 bg-black/45 dark:bg-black/65 will-change-[opacity] focus:outline-none',
             open ? 'pointer-events-auto' : 'pointer-events-none',
-            open && isVisible ? 'opacity-100' : 'opacity-0',
           ].join(' ')}
         />
 
@@ -390,9 +401,6 @@ export function BottomSheet({
               : 'max-h-[88dvh] rounded-t-[28px]',
             open ? 'pointer-events-auto' : 'pointer-events-none',
           ].join(' ')}
-          style={{
-            transform: 'translate3d(0, 100%, 0)',
-          }}
         >
           <div
             className="glass-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-t-[inherit] rounded-b-none"
