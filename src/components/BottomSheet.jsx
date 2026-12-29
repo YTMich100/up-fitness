@@ -53,20 +53,24 @@ export function BottomSheet({
   const [isExpanded, setIsExpanded] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
+  const isFullDetentMode = expandable === true || expandable === 'full';
+  const isGestureExpandMode = expandable === 'gesture';
+  const canExpandNow = isFullDetentMode || isGestureExpandMode;
+
   const lockTokenRef = useRef(Symbol('sheet-lock'));
   const scrimRef = useRef(null);
   const sheetRef = useRef(null);
   const bodyRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const confirmOnCloseRef = useRef(confirmOnClose);
-  const expandableRef = useRef(expandable);
+  const modeRef = useRef({ isFullDetentMode, isGestureExpandMode, canExpandNow });
   const isExpandedRef = useRef(false);
   const hasOpenedRef = useRef(false);
-  const dragRef = useRef({ active: false, startY: 0, lastY: 0, lastTime: 0, velocity: 0, source: null, baseOffset: 0, canExpand: false, wasExpanded: false });
+  const dragRef = useRef({ active: false, startY: 0, lastY: 0, lastTime: 0, velocity: 0, source: null, baseOffset: 0, isFullDetent: false, isGestureExpand: false, canExpand: false, wasExpanded: false, onHandle: false });
 
   useEffect(() => { onCloseRef.current = onClose; }, [onClose]);
   useEffect(() => { confirmOnCloseRef.current = confirmOnClose; }, [confirmOnClose]);
-  useEffect(() => { expandableRef.current = expandable; }, [expandable]);
+  useEffect(() => { modeRef.current = { isFullDetentMode, isGestureExpandMode, canExpandNow }; }, [isFullDetentMode, isGestureExpandMode, canExpandNow]);
   useEffect(() => { isExpandedRef.current = isExpanded; }, [isExpanded]);
 
   const applyTransform = useCallback((value, transition = 'none') => {
@@ -77,11 +81,11 @@ export function BottomSheet({
   }, []);
 
   const getRestingTransform = useCallback(
-    (expanded, canExpand) => (!canExpand ? '0px' : expanded ? '0px' : `${REST_RATIO * 100}%`),
+    (expanded, isFullDetent) => (isFullDetent && !expanded ? `${REST_RATIO * 100}%` : '0px'),
     []
   );
 
-  useEffect(() => { if (!expandable) setIsExpanded(false); }, [expandable]);
+  useEffect(() => { if (!canExpandNow) setIsExpanded(false); }, [canExpandNow]);
 
   // Phase 1: Mount/unmount lifecycle with imperative GPU close slide
   useEffect(() => {
@@ -115,7 +119,7 @@ export function BottomSheet({
     raf1 = requestAnimationFrame(() => {
       raf2 = requestAnimationFrame(() => {
         hasOpenedRef.current = true;
-        applyTransform(getRestingTransform(false, expandableRef.current), SNAP_TRANSITION);
+        applyTransform(getRestingTransform(false, modeRef.current.isFullDetentMode), SNAP_TRANSITION);
         if (scrimRef.current) {
           scrimRef.current.style.transition = 'opacity 200ms ease-out';
           scrimRef.current.style.opacity = '1';
@@ -128,11 +132,11 @@ export function BottomSheet({
     };
   }, [open, isMounted, applyTransform, getRestingTransform]);
 
-  // Handle dynamic expandable toggle while already open (Split Builder Step 2 <-> Step 3)
+  // Only animate resting transform for full-detent sheets (gesture mode stays at translateY(0))
   useLayoutEffect(() => {
     if (!open || !isMounted || !hasOpenedRef.current || dragRef.current.active) return;
-    applyTransform(getRestingTransform(isExpanded, expandable), SNAP_TRANSITION);
-  }, [expandable, isExpanded, open, isMounted, applyTransform, getRestingTransform]);
+    applyTransform(getRestingTransform(isExpanded, isFullDetentMode), SNAP_TRANSITION);
+  }, [isFullDetentMode, isExpanded, open, isMounted, applyTransform, getRestingTransform]);
 
   useEffect(() => {
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
@@ -158,7 +162,7 @@ export function BottomSheet({
     dragRef.current.active = false;
     dragRef.current.source = null;
     if (confirmOnCloseRef.current) {
-      applyTransform(getRestingTransform(isExpandedRef.current, expandableRef.current), SNAP_TRANSITION);
+      applyTransform(getRestingTransform(isExpandedRef.current, modeRef.current.isFullDetentMode), SNAP_TRANSITION);
       setShowConfirm(true);
     } else {
       onCloseRef.current?.();
@@ -178,9 +182,17 @@ export function BottomSheet({
     const rawDelta = state.lastY - state.startY;
     const deltaY = Math.max(0, rawDelta);
     const upDistance = Math.max(0, -rawDelta);
-    const { velocity, wasExpanded, canExpand } = state;
+    const { velocity, wasExpanded, canExpand, isFullDetent, onHandle } = state;
     state.active = false;
     state.source = null;
+
+    // Clean tap on the handle toggles fullscreen on expandable sheets
+    if (onHandle && canExpand && Math.abs(rawDelta) < 6) {
+      const nextExpanded = !wasExpanded;
+      setIsExpanded(nextExpanded);
+      applyTransform(getRestingTransform(nextExpanded, isFullDetent), SNAP_TRANSITION);
+      return;
+    }
 
     if (!canExpand) {
       if (deltaY > DISMISS_DISTANCE_PX || (deltaY > 48 && velocity > DISMISS_VELOCITY)) requestDismiss();
@@ -188,7 +200,8 @@ export function BottomSheet({
       return;
     }
 
-    const shouldExpand = !wasExpanded && (upDistance >= 64 || (upDistance >= 36 && velocity < -0.6));
+    const restVal = getRestingTransform(false, isFullDetent);
+    const shouldExpand = !wasExpanded && (upDistance >= 56 || (upDistance >= 32 && velocity < -0.6));
     const fullDismissPx = typeof window !== 'undefined' ? Math.max(280, window.innerHeight * 0.44) : 300;
     const shouldCloseFromExpanded = wasExpanded && deltaY > fullDismissPx;
     const shouldCollapse = wasExpanded && !shouldCloseFromExpanded && (deltaY >= 56 || (deltaY >= 32 && velocity > 0.7));
@@ -199,16 +212,16 @@ export function BottomSheet({
       applyTransform('0px', SNAP_TRANSITION);
     } else if (shouldCollapse) {
       setIsExpanded(false);
-      applyTransform(`${REST_RATIO * 100}%`, SNAP_TRANSITION);
+      applyTransform(restVal, SNAP_TRANSITION);
     } else if (shouldCloseFromExpanded || shouldCloseFromRest) {
       requestDismiss();
     } else {
-      applyTransform(wasExpanded ? '0px' : `${REST_RATIO * 100}%`, SNAP_TRANSITION);
+      applyTransform(wasExpanded ? '0px' : restVal, SNAP_TRANSITION);
     }
-  }, [applyTransform, requestDismiss]);
+  }, [applyTransform, getRestingTransform, requestDismiss]);
 
-  const startDragState = (clientY, source, active) => {
-    const canExpand = Boolean(expandableRef.current);
+  const startDragState = (clientY, source, active, onHandle = false) => {
+    const { isFullDetentMode: isFullDetent, isGestureExpandMode: isGestureExpand, canExpandNow: canExpand } = modeRef.current;
     const wasExpanded = canExpand && isExpandedRef.current;
     dragRef.current = {
       active,
@@ -217,9 +230,12 @@ export function BottomSheet({
       lastTime: performance.now(),
       velocity: 0,
       source,
-      baseOffset: canExpand && !wasExpanded ? getRestPx() : 0,
+      baseOffset: isFullDetent && !wasExpanded ? getRestPx() : 0,
+      isFullDetent,
+      isGestureExpand,
       canExpand,
       wasExpanded,
+      onHandle,
     };
   };
 
@@ -231,7 +247,12 @@ export function BottomSheet({
     state.velocity = (clientY - state.lastY) / dt;
     state.lastY = clientY;
     state.lastTime = now;
-    const nextY = allowUp && state.canExpand
+    if (allowUp && state.isGestureExpand && !state.wasExpanded && dy < 0) {
+      const rubberUp = Math.min(24, Math.max(0, (Math.abs(dy) - 6) * 0.25));
+      applyTransform(-rubberUp, 'none');
+      return;
+    }
+    const nextY = allowUp && state.isFullDetent
       ? Math.max(0, state.baseOffset + dy)
       : state.baseOffset + Math.max(0, dy);
     applyTransform(nextY, 'none');
@@ -239,7 +260,8 @@ export function BottomSheet({
 
   const handleHeaderPointerDown = (event) => {
     if (event.target.closest('button, input, textarea, select, a')) return;
-    startDragState(event.clientY, 'header', true);
+    const onHandle = Boolean(event.target.closest('[data-sheet-handle="true"]'));
+    startDragState(event.clientY, 'header', true, onHandle);
     event.currentTarget.setPointerCapture?.(event.pointerId);
   };
 
@@ -291,20 +313,26 @@ export function BottomSheet({
         <div
           ref={sheetRef}
           className={[
-            'glass-sheet relative z-10 w-full max-w-md flex flex-col overflow-hidden bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-t-[28px] rounded-b-none will-change-transform',
-            expandable ? 'h-[100dvh] max-h-[100dvh]' : 'max-h-[88dvh]',
+            'relative z-10 w-full max-w-md flex flex-col will-change-transform',
+            isGestureExpandMode && !isExpanded
+              ? 'after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-12 after:bg-white dark:after:bg-[#14171D]'
+              : '',
+            isFullDetentMode || isExpanded
+              ? 'h-[100dvh] max-h-[100dvh] rounded-t-[28px]'
+              : 'max-h-[88dvh] rounded-t-[28px]',
             open ? 'pointer-events-auto' : 'pointer-events-none',
           ].join(' ')}
         >
+          <div className="glass-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-t-[inherit] rounded-b-none">
           <div
             className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
-            style={expandable && isExpanded ? { paddingTop: 'max(0.25rem, var(--safe-top))' } : undefined}
+            style={isExpanded ? { paddingTop: 'max(0.25rem, var(--safe-top))' } : undefined}
             onPointerDown={handleHeaderPointerDown}
             onPointerMove={handleHeaderPointerMove}
             onPointerUp={handleHeaderPointerUp}
             onPointerCancel={handleHeaderPointerUp}
           >
-            <div className="min-h-[40px] -mb-4 pt-2.5 flex items-start justify-center">
+            <div data-sheet-handle="true" className="min-h-[40px] -mb-4 pt-2.5 flex items-start justify-center">
               <span className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20" aria-hidden="true" />
             </div>
 
@@ -343,10 +371,11 @@ export function BottomSheet({
             className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 pt-4"
             style={{
               WebkitOverflowScrolling: 'touch',
-              paddingBottom: expandable && !isExpanded ? 'calc(18dvh + 32px + var(--safe-bottom))' : 'max(32px, calc(var(--safe-bottom) + 20px))',
+              paddingBottom: isFullDetentMode && !isExpanded ? 'calc(18dvh + 32px + var(--safe-bottom))' : 'max(32px, calc(var(--safe-bottom) + 20px))',
             }}
           >
             {children}
+          </div>
           </div>
         </div>
       </div>

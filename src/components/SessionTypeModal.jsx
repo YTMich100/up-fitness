@@ -375,7 +375,7 @@ export const SessionTypeModal = React.memo(function SessionTypeModal({
           : t('split.newTitle')
       }
       scrollResetKey={step}
-      expandable={step === 2}
+      expandable={step === 2 ? 'gesture' : false}
       headerExtra={
         <StepProgress
           steps={[
