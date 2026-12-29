@@ -57,6 +57,8 @@ export function BottomSheet({
   const [isMounted, setIsMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
   const [dragY, setDragY] = useState(0);
+  const [pullUp, setPullUp] = useState(0);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -72,7 +74,14 @@ export function BottomSheet({
     lastTime: 0,
     velocity: 0,
     source: null,
+    canExpand: false,
+    wasExpanded: false,
   });
+
+  const canExpandSheet = useCallback(() => {
+    const bodyEl = bodyRef.current;
+    return Boolean(bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 24);
+  }, []);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -86,6 +95,8 @@ export function BottomSheet({
   useEffect(() => {
     setShowConfirm(false);
     setDragY(0);
+    setPullUp(0);
+    setIsExpanded(false);
     setIsDragging(false);
     dragStateRef.current.active = false;
     dragStateRef.current.source = null;
@@ -122,11 +133,13 @@ export function BottomSheet({
     };
   }, [open, isMounted]);
 
-  // Reset scroll position smoothly when switching multi-step wizard steps
+  // Reset scroll position & expansion state when switching multi-step wizard steps
   useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
+    setIsExpanded(false);
+    setPullUp(0);
   }, [scrollResetKey, open]);
 
   // Per-instance scroll lock (deferred 1 frame so slide-up starts without reflow jank)
@@ -169,16 +182,35 @@ export function BottomSheet({
   const finishDrag = useCallback(() => {
     const state = dragStateRef.current;
     if (!state.active) return;
-    const deltaY = Math.max(0, state.lastY - state.startY);
-    const shouldClose =
-      deltaY > DISMISS_DISTANCE_PX ||
-      (deltaY > 36 && state.velocity > DISMISS_VELOCITY);
+    const rawDelta = state.lastY - state.startY;
+    const deltaY = Math.max(0, rawDelta);
+    const upDistance = Math.max(0, -rawDelta);
+    const shouldExpand =
+      !state.wasExpanded &&
+      state.canExpand &&
+      (upDistance > 44 || state.velocity < -0.45);
+    const shouldCollapse =
+      state.wasExpanded &&
+      deltaY > 48 &&
+      deltaY <= 170 &&
+      state.velocity <= 0.85;
+    const shouldClose = state.wasExpanded
+      ? deltaY > 170 || (deltaY > 48 && state.velocity > 0.85)
+      : deltaY > DISMISS_DISTANCE_PX ||
+        (deltaY > 36 && state.velocity > DISMISS_VELOCITY);
 
     state.active = false;
     state.source = null;
     setIsDragging(false);
+    setPullUp(0);
 
-    if (shouldClose) {
+    if (shouldExpand) {
+      setIsExpanded(true);
+      setDragY(0);
+    } else if (shouldCollapse) {
+      setIsExpanded(false);
+      setDragY(0);
+    } else if (shouldClose) {
       requestDismiss();
     } else {
       setDragY(0);
@@ -195,6 +227,8 @@ export function BottomSheet({
       lastTime: performance.now(),
       velocity: 0,
       source: 'header',
+      canExpand: isExpanded || canExpandSheet(),
+      wasExpanded: isExpanded,
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
     setIsDragging(true);
@@ -209,7 +243,13 @@ export function BottomSheet({
     state.velocity = (event.clientY - state.lastY) / dt;
     state.lastY = event.clientY;
     state.lastTime = now;
-    setDragY(Math.max(0, dy));
+    if (dy < 0 && !state.wasExpanded && state.canExpand) {
+      setDragY(0);
+      setPullUp(Math.min(window.innerHeight * 0.16, Math.abs(dy)));
+    } else {
+      setPullUp(0);
+      setDragY(Math.max(0, dy));
+    }
   };
 
   const handleHeaderPointerUp = () => {
@@ -303,26 +343,31 @@ export function BottomSheet({
           ].join(' ')}
         />
 
-        {/* Solid opaque GPU-composited drawer with drag-down follow */}
+        {/* Solid opaque GPU-composited drawer with drag-down follow & pull-up full-screen */}
         <div
           ref={sheetRef}
           className={[
-            'glass-sheet relative z-10 w-full max-w-md max-h-[85dvh] bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-t-[28px] rounded-b-none flex flex-col overflow-hidden will-change-transform',
+            'glass-sheet relative z-10 w-full max-w-md bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-b-none flex flex-col overflow-hidden will-change-transform',
+            isExpanded ? 'h-[100dvh] max-h-[100dvh] rounded-t-none' : 'max-h-[85dvh] rounded-t-[28px]',
             open ? 'pointer-events-auto' : 'pointer-events-none',
           ].join(' ')}
           style={{
             transform: sheetTransform,
             contain: 'layout paint',
+            ...(!isExpanded && pullUp > 0
+              ? { height: `calc(85dvh + ${pullUp}px)`, maxHeight: `calc(85dvh + ${pullUp}px)` }
+              : {}),
             transition: isDragging
               ? 'none'
               : open && isVisible
-                ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1)'
+                ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), height 200ms cubic-bezier(0.22, 1, 0.36, 1), max-height 200ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 200ms ease-out'
                 : 'transform 150ms ease-in',
           }}
         >
           {/* Draggable fixed handle + title header */}
           <div
             className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
+            style={isExpanded ? { paddingTop: 'max(0.25rem, var(--safe-top))' } : undefined}
             onPointerDown={handleHeaderPointerDown}
             onPointerMove={handleHeaderPointerMove}
             onPointerUp={handleHeaderPointerUp}

@@ -370,12 +370,12 @@ export function SplitTargetsStep({
                   </div>
                 ) : (
                   <>
-                    <div className="grid grid-cols-2 gap-2">
-                      <div className="rounded-xl bg-white dark:bg-[#14171D] border border-slate-200/70 dark:border-white/10 px-2 py-1.5 flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                    <div className="grid grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] gap-2">
+                      <div className="rounded-xl bg-white dark:bg-[#14171D] border border-slate-200/70 dark:border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-1.5 min-w-0">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
                           {t('targets.exercises')}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => setExerciseCount(row, count - 1)}
@@ -385,7 +385,7 @@ export function SplitTargetsStep({
                           >
                             −
                           </button>
-                          <span className="tabular-nums font-bold text-sm text-slate-900 dark:text-white w-5 text-center">
+                          <span className="tabular-nums font-bold text-sm text-slate-900 dark:text-white w-4 text-center">
                             {count}
                           </span>
                           <button
@@ -400,11 +400,11 @@ export function SplitTargetsStep({
                         </div>
                       </div>
 
-                      <div className="rounded-xl bg-white dark:bg-[#14171D] border border-slate-200/70 dark:border-white/10 px-2 py-1.5 flex items-center justify-between gap-1">
-                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      <div className="rounded-xl bg-white dark:bg-[#14171D] border border-slate-200/70 dark:border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-1.5 min-w-0">
+                        <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400 truncate">
                           {t('targets.sets')}
                         </span>
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1 shrink-0">
                           <button
                             type="button"
                             onClick={() => setSetsEach(row, setsEach - 1, false)}
@@ -414,7 +414,7 @@ export function SplitTargetsStep({
                           >
                             −
                           </button>
-                          <span className="tabular-nums font-bold text-sm text-cyan-700 dark:text-cyan-300 w-5 text-center">
+                          <span className="tabular-nums font-bold text-sm text-cyan-700 dark:text-cyan-300 w-4 text-center">
                             {setsEach}
                           </span>
                           <button
