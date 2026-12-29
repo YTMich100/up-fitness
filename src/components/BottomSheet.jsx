@@ -15,8 +15,8 @@ function syncScrollLock() {
   document.body.style.overflow = locked ? 'hidden' : '';
 }
 
-const DISMISS_DISTANCE_PX = 100;
-const DISMISS_VELOCITY = 0.65; // px/ms
+const DISMISS_DISTANCE_PX = 115;
+const DISMISS_VELOCITY = 0.8; // px/ms
 
 function isInsideScrollableChild(target, boundaryEl) {
   let node = target instanceof Element ? target : target?.parentElement;
@@ -59,6 +59,7 @@ export function BottomSheet({
   const [dragY, setDragY] = useState(0);
   const [pullUp, setPullUp] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [isTall, setIsTall] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
@@ -133,6 +134,30 @@ export function BottomSheet({
     };
   }, [open, isMounted]);
 
+  // Keep isTall synced so scrollable sheets smoothly interpolate 85dvh <-> 100dvh
+  useEffect(() => {
+    if (!open || !isMounted) {
+      setIsTall(false);
+      return undefined;
+    }
+    const updateTall = () => {
+      if (canExpandSheet()) setIsTall(true);
+    };
+    const bodyEl = bodyRef.current;
+    const t1 = setTimeout(updateTall, 60);
+    const t2 = setTimeout(updateTall, 220);
+    let ro = null;
+    if (bodyEl && typeof ResizeObserver !== 'undefined') {
+      ro = new ResizeObserver(updateTall);
+      ro.observe(bodyEl);
+    }
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      ro?.disconnect();
+    };
+  }, [open, isMounted, scrollResetKey, canExpandSheet]);
+
   // Reset scroll position & expansion state when switching multi-step wizard steps
   useEffect(() => {
     if (bodyRef.current) {
@@ -140,6 +165,7 @@ export function BottomSheet({
     }
     setIsExpanded(false);
     setPullUp(0);
+    setIsTall(false);
   }, [scrollResetKey, open]);
 
   // Per-instance scroll lock (deferred 1 frame so slide-up starts without reflow jank)
@@ -188,16 +214,19 @@ export function BottomSheet({
     const shouldExpand =
       !state.wasExpanded &&
       state.canExpand &&
-      (upDistance > 44 || state.velocity < -0.45);
+      (upDistance >= 72 || (upDistance >= 48 && state.velocity < -0.75));
+    const fullDismissThreshold =
+      typeof window !== 'undefined' ? Math.max(280, window.innerHeight * 0.42) : 300;
+    const shouldCloseFromExpanded =
+      state.wasExpanded && deltaY > fullDismissThreshold;
     const shouldCollapse =
       state.wasExpanded &&
-      deltaY > 48 &&
-      deltaY <= 170 &&
-      state.velocity <= 0.85;
+      !shouldCloseFromExpanded &&
+      (deltaY >= 56 || (deltaY >= 32 && state.velocity > 0.7));
     const shouldClose = state.wasExpanded
-      ? deltaY > 170 || (deltaY > 48 && state.velocity > 0.85)
+      ? shouldCloseFromExpanded
       : deltaY > DISMISS_DISTANCE_PX ||
-        (deltaY > 36 && state.velocity > DISMISS_VELOCITY);
+        (deltaY > 48 && state.velocity > DISMISS_VELOCITY);
 
     state.active = false;
     state.source = null;
@@ -205,6 +234,7 @@ export function BottomSheet({
     setPullUp(0);
 
     if (shouldExpand) {
+      setIsTall(true);
       setIsExpanded(true);
       setDragY(0);
     } else if (shouldCollapse) {
@@ -220,6 +250,8 @@ export function BottomSheet({
   // Pointer drag on top handle/header bar
   const handleHeaderPointerDown = (event) => {
     if (event.target.closest('button, input, textarea, select, a')) return;
+    const tallNow = isExpanded || canExpandSheet();
+    if (tallNow && !isTall) setIsTall(true);
     dragStateRef.current = {
       active: true,
       startY: event.clientY,
@@ -227,7 +259,7 @@ export function BottomSheet({
       lastTime: performance.now(),
       velocity: 0,
       source: 'header',
-      canExpand: isExpanded || canExpandSheet(),
+      canExpand: tallNow,
       wasExpanded: isExpanded,
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -245,10 +277,12 @@ export function BottomSheet({
     state.lastTime = now;
     if (dy < 0 && !state.wasExpanded && state.canExpand) {
       setDragY(0);
-      setPullUp(Math.min(window.innerHeight * 0.16, Math.abs(dy)));
+      const dampedUp = Math.max(0, (Math.abs(dy) - 10) * 0.7);
+      setPullUp(Math.min(window.innerHeight * 0.16, dampedUp));
     } else {
       setPullUp(0);
-      setDragY(Math.max(0, dy));
+      const dampedDown = state.wasExpanded ? Math.max(0, dy * 0.75) : Math.max(0, dy);
+      setDragY(dampedDown);
     }
   };
 
@@ -272,6 +306,8 @@ export function BottomSheet({
       lastTime: performance.now(),
       velocity: 0,
       source: 'body-armed',
+      canExpand: false,
+      wasExpanded: isExpanded,
     };
   };
 
@@ -289,7 +325,7 @@ export function BottomSheet({
         state.source = null;
         return;
       }
-      if (totalDy > 6) {
+      if (totalDy > 10) {
         state.source = 'body';
         state.active = true;
         setIsDragging(true);
@@ -306,7 +342,8 @@ export function BottomSheet({
     state.velocity = (touch.clientY - state.lastY) / dt;
     state.lastY = touch.clientY;
     state.lastTime = now;
-    setDragY(Math.max(0, totalDy));
+    const dampedDown = state.wasExpanded ? Math.max(0, totalDy * 0.75) : Math.max(0, totalDy);
+    setDragY(dampedDown);
   };
 
   const handleBodyTouchEnd = () => {
@@ -348,7 +385,11 @@ export function BottomSheet({
           ref={sheetRef}
           className={[
             'glass-sheet relative z-10 w-full max-w-md bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-b-none flex flex-col overflow-hidden will-change-transform',
-            isExpanded ? 'h-[100dvh] max-h-[100dvh] rounded-t-none' : 'max-h-[85dvh] rounded-t-[28px]',
+            isExpanded
+              ? 'h-[100dvh] max-h-[100dvh] rounded-t-none'
+              : isTall
+                ? 'h-[85dvh] max-h-[85dvh] rounded-t-[28px]'
+                : 'max-h-[85dvh] rounded-t-[28px]',
             open ? 'pointer-events-auto' : 'pointer-events-none',
           ].join(' ')}
           style={{
@@ -360,7 +401,7 @@ export function BottomSheet({
             transition: isDragging
               ? 'none'
               : open && isVisible
-                ? 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), height 200ms cubic-bezier(0.22, 1, 0.36, 1), max-height 200ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 200ms ease-out'
+                ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1), max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out'
                 : 'transform 150ms ease-in',
           }}
         >
