@@ -365,17 +365,17 @@ html.dark body {
 }
 
 /* Direction-aware wizard step transitions */
-@keyframes stepEnterFromRight { 0% { opacity: 0; transform: translate3d(55%, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
-@keyframes stepExitToLeft { 0% { opacity: 1; transform: translate3d(0, 0, 0); } 100% { opacity: 0; transform: translate3d(-55%, 0, 0); } }
-@keyframes stepEnterFromLeft { 0% { opacity: 0; transform: translate3d(-55%, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
-@keyframes stepExitToRight { 0% { opacity: 1; transform: translate3d(0, 0, 0); } 100% { opacity: 0; transform: translate3d(55%, 0, 0); } }
+@keyframes stepEnterFromRight { 0% { opacity: 0; transform: translate3d(26px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes stepExitToLeft { 0% { opacity: 1; transform: translate3d(0, 0, 0); } 100% { opacity: 0; transform: translate3d(-26px, 0, 0); } }
+@keyframes stepEnterFromLeft { 0% { opacity: 0; transform: translate3d(-26px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
+@keyframes stepExitToRight { 0% { opacity: 1; transform: translate3d(0, 0, 0); } 100% { opacity: 0; transform: translate3d(26px, 0, 0); } }
 @keyframes stepLabelFromRight { 0% { opacity: 0; transform: translate3d(10px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
 @keyframes stepLabelFromLeft { 0% { opacity: 0; transform: translate3d(-10px, 0, 0); } 100% { opacity: 1; transform: translate3d(0, 0, 0); } }
 
-.animate-step-in-right { animation: stepEnterFromRight 280ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
-.animate-step-out-left { animation: stepExitToLeft 280ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
-.animate-step-in-left { animation: stepEnterFromLeft 280ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
-.animate-step-out-right { animation: stepExitToRight 280ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
+.animate-step-in-right { animation: stepEnterFromRight 220ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
+.animate-step-out-left { animation: stepExitToLeft 220ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
+.animate-step-in-left { animation: stepEnterFromLeft 220ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
+.animate-step-out-right { animation: stepExitToRight 220ms cubic-bezier(0.32, 0.72, 0, 1) both; will-change: transform, opacity; }
 .animate-step-label-right { animation: stepLabelFromRight 240ms cubic-bezier(0.32, 0.72, 0, 1) both; }
 .animate-step-label-left { animation: stepLabelFromLeft 240ms cubic-bezier(0.32, 0.72, 0, 1) both; }
 
