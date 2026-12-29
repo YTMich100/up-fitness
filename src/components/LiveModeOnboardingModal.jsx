@@ -3,7 +3,6 @@ import { BottomSheet } from './BottomSheet.jsx';
 import { StepProgress } from './StepProgress.jsx';
 import { StepSlider } from './StepSlider.jsx';
 import { SegmentedControl } from './SettingsControls.jsx';
-import { PreferencesPreviewCard } from './PreferencesPreviewCard.jsx';
 import { LiveModePreviewCard } from './LiveModePreviewCard.jsx';
 import { CheckIcon } from '../constants/glyphs.jsx';
 import { useI18n } from '../hooks/useI18n.jsx';
@@ -29,7 +28,7 @@ const MODE_OPTIONS = [
 
 /**
  * First-load 2-step bottom sheet shown once on /app:
- * Step 0: Preferences (Language & Theme with live mini preview)
+ * Step 0: Preferences (Language & Theme)
  * Step 1: Live Session Style (Every Set, Per Exercise, or No Checkboxes)
  */
 export const LiveModeOnboardingModal = React.memo(function LiveModeOnboardingModal({
@@ -37,7 +36,6 @@ export const LiveModeOnboardingModal = React.memo(function LiveModeOnboardingMod
   initialMode = 'exercise',
   language = 'en',
   theme = 'light',
-  isDark = false,
   onUpdatePrefs,
   onConfirm,
 }) {
@@ -59,8 +57,6 @@ export const LiveModeOnboardingModal = React.memo(function LiveModeOnboardingMod
 
   const stepOne = (
     <div className="space-y-4 pt-1">
-      <PreferencesPreviewCard isDark={isDark} />
-
       <div className="space-y-3">
         <div className="space-y-1.5">
           <span className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
