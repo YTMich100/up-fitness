@@ -3,7 +3,6 @@ import { CloseIcon } from '../constants/glyphs.jsx';
 import { ConfirmDiscardDialog } from './ConfirmDiscardDialog.jsx';
 
 // HMR- and overlap-proof global scroll lock keyed by per-instance Symbol tokens.
-// Guarantees html/body overflow is always restored on close or unmount.
 const activeSheetLocks =
   typeof window !== 'undefined'
     ? (window.__upSheetLocks ||= new Set())
@@ -17,6 +16,9 @@ function syncScrollLock() {
 
 const DISMISS_DISTANCE_PX = 115;
 const DISMISS_VELOCITY = 0.8; // px/ms
+const OPEN_TRANSITION =
+  'transform 240ms cubic-bezier(0.22, 1, 0.36, 1), max-height 240ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out';
+const CLOSE_TRANSITION = 'transform 150ms ease-in';
 
 function isInsideScrollableChild(target, boundaryEl) {
   let node = target instanceof Element ? target : target?.parentElement;
@@ -49,6 +51,7 @@ export function BottomSheet({
   headerAction,
   headerExtra,
   scrollResetKey,
+  expandable = false,
   confirmOnClose = false,
   confirmTitle,
   confirmSubtitle,
@@ -56,11 +59,7 @@ export function BottomSheet({
 }) {
   const [isMounted, setIsMounted] = useState(false);
   const [isVisible, setIsVisible] = useState(false);
-  const [dragY, setDragY] = useState(0);
-  const [pullUp, setPullUp] = useState(0);
   const [isExpanded, setIsExpanded] = useState(false);
-  const [isTall, setIsTall] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
 
   const lockTokenRef = useRef(Symbol('sheet-lock'));
@@ -68,6 +67,7 @@ export function BottomSheet({
   const bodyRef = useRef(null);
   const onCloseRef = useRef(onClose);
   const confirmOnCloseRef = useRef(confirmOnClose);
+  const expandableRef = useRef(expandable);
   const dragStateRef = useRef({
     active: false,
     startY: 0,
@@ -79,11 +79,6 @@ export function BottomSheet({
     wasExpanded: false,
   });
 
-  const canExpandSheet = useCallback(() => {
-    const bodyEl = bodyRef.current;
-    return Boolean(bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 24);
-  }, []);
-
   useEffect(() => {
     onCloseRef.current = onClose;
   }, [onClose]);
@@ -92,13 +87,27 @@ export function BottomSheet({
     confirmOnCloseRef.current = confirmOnClose;
   }, [confirmOnClose]);
 
+  useEffect(() => {
+    expandableRef.current = expandable;
+  }, [expandable]);
+
+  const canExpandSheet = useCallback(() => {
+    if (expandableRef.current) return true;
+    const bodyEl = bodyRef.current;
+    return Boolean(bodyEl && bodyEl.scrollHeight > bodyEl.clientHeight + 24);
+  }, []);
+
+  const applyTransformDirect = useCallback((offsetPx, transition = 'none') => {
+    const el = sheetRef.current;
+    if (!el) return;
+    el.style.transition = transition;
+    el.style.transform = `translate3d(0, ${offsetPx}px, 0)`;
+  }, []);
+
   // Phase 1: Mount/unmount lifecycle with strict timeout cleanup
   useEffect(() => {
     setShowConfirm(false);
-    setDragY(0);
-    setPullUp(0);
     setIsExpanded(false);
-    setIsDragging(false);
     dragStateRef.current.active = false;
     dragStateRef.current.source = null;
 
@@ -134,38 +143,30 @@ export function BottomSheet({
     };
   }, [open, isMounted]);
 
-  // Keep isTall synced so scrollable sheets smoothly interpolate 85dvh <-> 100dvh
+  // Sync open/close slide transforms directly on DOM so dragging never re-renders
   useEffect(() => {
-    if (!open || !isMounted) {
-      setIsTall(false);
-      return undefined;
-    }
-    const updateTall = () => {
-      if (canExpandSheet()) setIsTall(true);
-    };
-    const bodyEl = bodyRef.current;
-    const t1 = setTimeout(updateTall, 60);
-    const t2 = setTimeout(updateTall, 220);
-    let ro = null;
-    if (bodyEl && typeof ResizeObserver !== 'undefined') {
-      ro = new ResizeObserver(updateTall);
-      ro.observe(bodyEl);
-    }
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-      ro?.disconnect();
-    };
-  }, [open, isMounted, scrollResetKey, canExpandSheet]);
+    const el = sheetRef.current;
+    if (!el) return;
+    if (dragStateRef.current.active) return;
 
-  // Reset scroll position & expansion state when switching multi-step wizard steps
+    if (open && isVisible) {
+      el.style.transition = OPEN_TRANSITION;
+      el.style.transform = 'translate3d(0, 0, 0)';
+    } else if (!open) {
+      el.style.transition = CLOSE_TRANSITION;
+      el.style.transform = 'translate3d(0, 100%, 0)';
+    } else {
+      el.style.transition = 'none';
+      el.style.transform = 'translate3d(0, 100%, 0)';
+    }
+  }, [open, isVisible, isMounted]);
+
+  // Reset scroll & collapse when switching multi-step wizard steps
   useEffect(() => {
     if (bodyRef.current) {
       bodyRef.current.scrollTop = 0;
     }
     setIsExpanded(false);
-    setPullUp(0);
-    setIsTall(false);
   }, [scrollResetKey, open]);
 
   // Per-instance scroll lock (deferred 1 frame so slide-up starts without reflow jank)
@@ -184,16 +185,17 @@ export function BottomSheet({
   }, [open]);
 
   const requestDismiss = useCallback(() => {
-    setDragY(0);
-    setIsDragging(false);
+    dragStateRef.current.active = false;
+    dragStateRef.current.source = null;
     if (confirmOnCloseRef.current) {
+      applyTransformDirect(0, OPEN_TRANSITION);
       setShowConfirm(true);
     } else {
       onCloseRef.current?.();
     }
-  }, []);
+  }, [applyTransformDirect]);
 
-  // Escape key handler (stable via ref)
+  // Escape key handler
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (event) => {
@@ -208,50 +210,50 @@ export function BottomSheet({
   const finishDrag = useCallback(() => {
     const state = dragStateRef.current;
     if (!state.active) return;
+
     const rawDelta = state.lastY - state.startY;
     const deltaY = Math.max(0, rawDelta);
     const upDistance = Math.max(0, -rawDelta);
-    const shouldExpand =
-      !state.wasExpanded &&
-      state.canExpand &&
-      (upDistance >= 72 || (upDistance >= 48 && state.velocity < -0.75));
-    const fullDismissThreshold =
-      typeof window !== 'undefined' ? Math.max(280, window.innerHeight * 0.42) : 300;
-    const shouldCloseFromExpanded =
-      state.wasExpanded && deltaY > fullDismissThreshold;
-    const shouldCollapse =
-      state.wasExpanded &&
-      !shouldCloseFromExpanded &&
-      (deltaY >= 56 || (deltaY >= 32 && state.velocity > 0.7));
-    const shouldClose = state.wasExpanded
-      ? shouldCloseFromExpanded
-      : deltaY > DISMISS_DISTANCE_PX ||
-        (deltaY > 48 && state.velocity > DISMISS_VELOCITY);
+    const velocity = state.velocity;
+    const wasExpanded = state.wasExpanded;
+    const canExpand = state.canExpand;
 
     state.active = false;
     state.source = null;
-    setIsDragging(false);
-    setPullUp(0);
+
+    const shouldExpand =
+      !wasExpanded &&
+      canExpand &&
+      (upDistance >= 64 || (upDistance >= 36 && velocity < -0.65));
+
+    const fullDismissThreshold =
+      typeof window !== 'undefined' ? Math.max(280, window.innerHeight * 0.42) : 300;
+    const shouldCloseFromExpanded = wasExpanded && deltaY > fullDismissThreshold;
+    const shouldCollapse =
+      wasExpanded &&
+      !shouldCloseFromExpanded &&
+      (deltaY >= 56 || (deltaY >= 32 && velocity > 0.7));
+    const shouldClose = wasExpanded
+      ? shouldCloseFromExpanded
+      : deltaY > DISMISS_DISTANCE_PX ||
+        (deltaY > 48 && velocity > DISMISS_VELOCITY);
 
     if (shouldExpand) {
-      setIsTall(true);
       setIsExpanded(true);
-      setDragY(0);
+      applyTransformDirect(0, OPEN_TRANSITION);
     } else if (shouldCollapse) {
       setIsExpanded(false);
-      setDragY(0);
+      applyTransformDirect(0, OPEN_TRANSITION);
     } else if (shouldClose) {
       requestDismiss();
     } else {
-      setDragY(0);
+      applyTransformDirect(0, OPEN_TRANSITION);
     }
-  }, [requestDismiss]);
+  }, [applyTransformDirect, requestDismiss]);
 
-  // Pointer drag on top handle/header bar
+  // Pointer drag on top handle/header bar — zero React state updates during move
   const handleHeaderPointerDown = (event) => {
     if (event.target.closest('button, input, textarea, select, a')) return;
-    const tallNow = isExpanded || canExpandSheet();
-    if (tallNow && !isTall) setIsTall(true);
     dragStateRef.current = {
       active: true,
       startY: event.clientY,
@@ -259,11 +261,10 @@ export function BottomSheet({
       lastTime: performance.now(),
       velocity: 0,
       source: 'header',
-      canExpand: tallNow,
+      canExpand: isExpanded || canExpandSheet(),
       wasExpanded: isExpanded,
     };
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    setIsDragging(true);
   };
 
   const handleHeaderPointerMove = (event) => {
@@ -275,14 +276,16 @@ export function BottomSheet({
     state.velocity = (event.clientY - state.lastY) / dt;
     state.lastY = event.clientY;
     state.lastTime = now;
+
     if (dy < 0 && !state.wasExpanded && state.canExpand) {
-      setDragY(0);
-      const dampedUp = Math.max(0, (Math.abs(dy) - 10) * 0.7);
-      setPullUp(Math.min(window.innerHeight * 0.16, dampedUp));
+      // Subtle GPU rubber-band pull upward (capped at 28px; never animates height)
+      const rubberUp = Math.min(28, Math.max(0, (Math.abs(dy) - 6) * 0.28));
+      applyTransformDirect(-rubberUp, 'none');
     } else {
-      setPullUp(0);
-      const dampedDown = state.wasExpanded ? Math.max(0, dy * 0.75) : Math.max(0, dy);
-      setDragY(dampedDown);
+      const dampedDown = state.wasExpanded
+        ? Math.max(0, dy * 0.72)
+        : Math.max(0, dy);
+      applyTransformDirect(dampedDown, 'none');
     }
   };
 
@@ -328,7 +331,6 @@ export function BottomSheet({
       if (totalDy > 10) {
         state.source = 'body';
         state.active = true;
-        setIsDragging(true);
       } else if (totalDy < -4) {
         state.source = null;
         return;
@@ -342,8 +344,10 @@ export function BottomSheet({
     state.velocity = (touch.clientY - state.lastY) / dt;
     state.lastY = touch.clientY;
     state.lastTime = now;
-    const dampedDown = state.wasExpanded ? Math.max(0, totalDy * 0.75) : Math.max(0, totalDy);
-    setDragY(dampedDown);
+    const dampedDown = state.wasExpanded
+      ? Math.max(0, totalDy * 0.72)
+      : Math.max(0, totalDy);
+    applyTransformDirect(dampedDown, 'none');
   };
 
   const handleBodyTouchEnd = () => {
@@ -356,10 +360,6 @@ export function BottomSheet({
 
   if (!isMounted) return null;
 
-  const sheetTransform = isVisible
-    ? `translate3d(0, ${dragY}px, 0)`
-    : 'translate3d(0, 100%, 0)';
-
   return (
     <>
       <div
@@ -368,7 +368,7 @@ export function BottomSheet({
         aria-modal="true"
         aria-label={title || 'Modal'}
       >
-        {/* Simple GPU opacity scrim — immediately ignores taps when closing */}
+        {/* Simple GPU opacity scrim */}
         <button
           type="button"
           aria-label="Close modal"
@@ -380,90 +380,84 @@ export function BottomSheet({
           ].join(' ')}
         />
 
-        {/* Solid opaque GPU-composited drawer with drag-down follow & pull-up full-screen */}
+        {/* Transformed outer drawer with bottom skirt so upward rubber-band never shows a gap */}
         <div
           ref={sheetRef}
           className={[
-            'glass-sheet relative z-10 w-full max-w-md bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-b-none flex flex-col overflow-hidden will-change-transform',
+            'relative z-10 w-full max-w-md flex flex-col will-change-transform after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-16 after:bg-white dark:after:bg-[#14171D]',
             isExpanded
               ? 'h-[100dvh] max-h-[100dvh] rounded-t-none'
-              : isTall
-                ? 'h-[85dvh] max-h-[85dvh] rounded-t-[28px]'
-                : 'max-h-[85dvh] rounded-t-[28px]',
+              : 'max-h-[88dvh] rounded-t-[28px]',
             open ? 'pointer-events-auto' : 'pointer-events-none',
           ].join(' ')}
           style={{
-            transform: sheetTransform,
-            contain: 'layout paint',
-            ...(!isExpanded && pullUp > 0
-              ? { height: `calc(85dvh + ${pullUp}px)`, maxHeight: `calc(85dvh + ${pullUp}px)` }
-              : {}),
-            transition: isDragging
-              ? 'none'
-              : open && isVisible
-                ? 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1), height 260ms cubic-bezier(0.22, 1, 0.36, 1), max-height 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 220ms ease-out'
-                : 'transform 150ms ease-in',
+            transform: 'translate3d(0, 100%, 0)',
           }}
         >
-          {/* Draggable fixed handle + title header */}
           <div
-            className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
-            style={isExpanded ? { paddingTop: 'max(0.25rem, var(--safe-top))' } : undefined}
-            onPointerDown={handleHeaderPointerDown}
-            onPointerMove={handleHeaderPointerMove}
-            onPointerUp={handleHeaderPointerUp}
-            onPointerCancel={handleHeaderPointerUp}
+            className="glass-sheet flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#14171D] border-t border-slate-200/80 dark:border-white/8 rounded-t-[inherit] rounded-b-none"
+            style={{ contain: 'layout paint' }}
           >
-            <div className="flex justify-center pt-2.5 pb-1">
-              <span className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20" aria-hidden="true" />
-            </div>
+            {/* Draggable fixed header with generous ~40px invisible touch target on the handle */}
+            <div
+              className="shrink-0 touch-none select-none cursor-grab active:cursor-grabbing"
+              style={isExpanded ? { paddingTop: 'max(0.25rem, var(--safe-top))' } : undefined}
+              onPointerDown={handleHeaderPointerDown}
+              onPointerMove={handleHeaderPointerMove}
+              onPointerUp={handleHeaderPointerUp}
+              onPointerCancel={handleHeaderPointerUp}
+            >
+              <div className="min-h-[40px] -mb-4 pt-2.5 flex items-start justify-center">
+                <span className="w-10 h-1 rounded-full bg-slate-300/80 dark:bg-white/20" aria-hidden="true" />
+              </div>
 
-            <div className="flex items-start justify-between gap-3 px-5 pt-1.5 pb-3">
-              <div className="flex items-center gap-3 min-w-0">
-                {titleLeading}
-                <div className="min-w-0">
-                  <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
-                    {title}
-                  </h2>
-                  {subtitle && (
-                    <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
-                      {subtitle}
-                    </p>
-                  )}
+              <div className="flex items-start justify-between gap-3 px-5 pt-0.5 pb-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  {titleLeading}
+                  <div className="min-w-0">
+                    <h2 className="text-lg font-bold tracking-tight text-slate-900 dark:text-white truncate">
+                      {title}
+                    </h2>
+                    {subtitle && (
+                      <p className="text-xs font-medium text-slate-500 dark:text-slate-400 mt-0.5 truncate">
+                        {subtitle}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  {headerAction}
+                  <button
+                    type="button"
+                    onClick={requestDismiss}
+                    aria-label="Close"
+                    className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-900/5 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white active:scale-[0.95] transition outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40"
+                  >
+                    <CloseIcon className="w-5 h-5" />
+                  </button>
                 </div>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {headerAction}
-                <button
-                  type="button"
-                  onClick={requestDismiss}
-                  aria-label="Close"
-                  className="min-h-[44px] min-w-[44px] -mr-2 -mt-1.5 flex items-center justify-center rounded-full text-slate-500 dark:text-slate-400 hover:bg-slate-900/5 dark:hover:bg-white/10 hover:text-slate-800 dark:hover:text-white active:scale-[0.95] transition outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500/40"
-                >
-                  <CloseIcon className="w-5 h-5" />
-                </button>
-              </div>
+
+              {headerExtra && <div className="px-5 pb-3">{headerExtra}</div>}
+              <hr className="divider-dotted mx-5 w-auto" />
             </div>
 
-            {headerExtra && <div className="px-5 pb-3">{headerExtra}</div>}
-            <hr className="divider-dotted mx-5 w-auto" />
-          </div>
-
-          {/* Scrollable body with pull-down-at-top dismiss */}
-          <div
-            ref={bodyRef}
-            data-sheet-body="true"
-            onTouchStart={handleBodyTouchStart}
-            onTouchMove={handleBodyTouchMove}
-            onTouchEnd={handleBodyTouchEnd}
-            onTouchCancel={handleBodyTouchEnd}
-            className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 pt-4 pb-8"
-            style={{
-              WebkitOverflowScrolling: 'touch',
-              paddingBottom: 'max(32px, calc(var(--safe-bottom) + 20px))',
-            }}
-          >
-            {children}
+            {/* Scrollable content body hugging height naturally up to max-height */}
+            <div
+              ref={bodyRef}
+              data-sheet-body="true"
+              onTouchStart={handleBodyTouchStart}
+              onTouchMove={handleBodyTouchMove}
+              onTouchEnd={handleBodyTouchEnd}
+              onTouchCancel={handleBodyTouchEnd}
+              className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-5 pt-4 pb-8"
+              style={{
+                WebkitOverflowScrolling: 'touch',
+                paddingBottom: 'max(32px, calc(var(--safe-bottom) + 20px))',
+              }}
+            >
+              {children}
+            </div>
           </div>
         </div>
       </div>
