@@ -69,12 +69,13 @@ export function SessionView({
   const targets = meta.targets || [];
   const completedMap = activeSession.completedSets || {};
 
-  const { totalSets, completedSets, totalExercises, completedExercises } = targets.reduce(
+  const { totalSets, completedSets, totalExercises, completedExercises, hasMultiExercise } = targets.reduce(
     (acc, item) => {
       const isLinked = Boolean(findLinkedExercise(item.label, exercises));
       const spec = getTargetSpec(item, isLinked);
       acc.totalSets += spec.total;
       if (spec.isMulti) {
+        acc.hasMultiExercise = true;
         acc.totalExercises += spec.exercisesCount;
         for (let eIdx = 0; eIdx < spec.exercisesCount; eIdx += 1) {
           const key = `${item.id}__m${eIdx + 1}`;
@@ -91,18 +92,19 @@ export function SessionView({
       }
       return acc;
     },
-    { totalSets: 0, completedSets: 0, totalExercises: 0, completedExercises: 0 }
+    { totalSets: 0, completedSets: 0, totalExercises: 0, completedExercises: 0, hasMultiExercise: false }
   );
 
   const isExerciseMode = liveSessionMode === 'exercise';
   const isNoneMode = liveSessionMode === 'none';
+  const showEHint = !eHintDismissed && liveSessionMode === 'sets' && hasMultiExercise;
   const progressTotal = isExerciseMode ? totalExercises : totalSets;
   const progressDone = isExerciseMode ? completedExercises : completedSets;
   const progressPct = progressTotal > 0 ? Math.round((progressDone / progressTotal) * 100) : 0;
   const isComplete = !isNoneMode && progressTotal > 0 && progressDone === progressTotal;
 
   const handleToggleSet = (targetKey, setIdx, exactCount) => {
-    if (!eHintDismissed) setEHintDismissed(true);
+    if (showEHint) setEHintDismissed(true);
     onToggleSet(targetKey, setIdx, exactCount);
   };
 
@@ -220,7 +222,7 @@ export function SessionView({
             </span>
           </div>
 
-          {!eHintDismissed && targets.length > 0 && (
+          {showEHint && (
             <button
               type="button"
               onClick={() => setEHintDismissed(true)}
