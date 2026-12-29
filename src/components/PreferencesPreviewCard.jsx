@@ -1,92 +1,185 @@
 import React from 'react';
-import { HeroArrowMatrix } from './HeroArrowMatrix.jsx';
+import { DottedIcon } from './DottedIcon.jsx';
 import { PlusIcon } from '../constants/glyphs.jsx';
 import { useI18n } from '../hooks/useI18n.jsx';
 
 const DOT_ROWS = [0, 1, 2, 3];
-const DOT_COLS = [0, 1, 2, 3, 4, 5];
+const DOT_COLS = [0, 1, 2, 3, 4, 5, 6, 7];
 
 /**
- * Miniature UP! home screen preview that reflects Theme (light/dark) and
+ * Miniature UP! Lifts screen preview that reflects Theme (light/dark) and
  * Language (EN/DA) changes live inside the first-load onboarding wizard.
  */
 export const PreferencesPreviewCard = React.memo(function PreferencesPreviewCard({
   isDark = false,
 }) {
-  const { t } = useI18n();
+  const { t, tMuscle } = useI18n();
 
   return (
     <div
       aria-hidden="true"
       className={[
-        'relative overflow-hidden rounded-2xl border p-3.5 space-y-2.5 transition-colors duration-200 select-none',
+        'relative overflow-hidden rounded-2xl border p-3.5 space-y-2 transition-colors duration-200 select-none',
         isDark
           ? 'bg-[#0B0D10] border-white/12'
           : 'bg-[#F6FAFF] border-slate-900/12',
       ].join(' ')}
     >
-      {/* Subtle cyan halftone dot cluster in upper-right corner */}
+      {/* Subtle red/rose halftone dot sweep across top edge matching Lifts tab */}
       <svg
-        viewBox="0 0 96 60"
-        className="pointer-events-none absolute right-0 top-0 w-24 h-15 opacity-55"
+        viewBox="0 0 144 60"
+        className="pointer-events-none absolute inset-x-0 top-0 w-full h-15 opacity-55"
+        preserveAspectRatio="xMaxYMin slice"
         fill="none"
       >
         {DOT_ROWS.map((r) =>
           DOT_COLS.map((c) => {
-            const dist = Math.hypot((5 - c) * 0.9, r * 1.1);
-            const radius = Math.max(0.8, 3.6 - dist * 0.62);
-            const alpha = Math.max(0.08, (isDark ? 0.34 : 0.28) - dist * 0.045);
+            const dist = Math.hypot((6.2 - c) * 0.72, r * 1.15);
+            const radius = Math.max(0.75, 3.4 - dist * 0.55);
+            const alpha = Math.max(0.06, (isDark ? 0.34 : 0.26) - dist * 0.042);
             return (
               <circle
                 key={`${r}-${c}`}
-                cx={12 + c * 15}
+                cx={14 + c * 17}
                 cy={8 + r * 14}
                 r={radius}
-                fill={`rgba(6, 182, 212, ${alpha.toFixed(2)})`}
+                fill={`rgba(239, 68, 68, ${alpha.toFixed(2)})`}
               />
             );
           })
         )}
       </svg>
 
-      {/* Miniature top row: UP! wordmark + localized greeting pill */}
-      <div className="relative z-10 flex items-center justify-between gap-2">
-        <span
-          className={[
-            'font-extrabold text-[17px] leading-none tracking-[-0.06em] transition-colors duration-200',
-            isDark ? 'text-white' : 'text-slate-900',
-          ].join(' ')}
-        >
-          UP<span className="text-cyan-500">!</span>
-        </span>
-        <span
-          className={[
-            'inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold border transition-colors duration-200',
-            isDark
-              ? 'bg-zinc-900/75 border-white/12 text-slate-200'
-              : 'bg-white/80 border-slate-900/10 text-slate-700',
-          ].join(' ')}
-        >
-          {t('onboarding.previewGreeting')}
-        </span>
-      </div>
-
-      {/* Miniature cyan Total Sessions hero card */}
-      <div className="relative overflow-hidden rounded-2xl px-3.5 py-3 space-y-2.5 bg-[#0891B2]/90 text-white border border-cyan-950/15 shadow-[inset_0_1px_0_rgba(255,255,255,0.38)]">
-        <HeroArrowMatrix />
-
-        <div className="relative z-10 space-y-1">
-          <span className="block text-[9px] font-bold uppercase tracking-[0.12em] text-white/85">
-            {t('home.totalSessions')}
-          </span>
-          <div className="font-dot text-[32px] leading-none text-white tracking-tight">
-            12
+      {/* Miniature Lifts header: Title + tracked count, and rose + Add button */}
+      <div className="relative z-10 flex items-center justify-between gap-2 pb-0.5">
+        <div className="min-w-0">
+          <div
+            className={[
+              'text-[16px] font-extrabold tracking-tight leading-none transition-colors duration-200',
+              isDark ? 'text-white' : 'text-slate-900',
+            ].join(' ')}
+          >
+            {t('lifts.title')}
+          </div>
+          <div
+            className={[
+              'tabular-nums text-[10px] font-medium mt-1 leading-none transition-colors duration-200',
+              isDark ? 'text-slate-400' : 'text-slate-600',
+            ].join(' ')}
+          >
+            {t('lifts.tracked', { count: 3, unit: t('common.exercises') })}
           </div>
         </div>
 
-        <div className="relative z-10 w-full min-h-[34px] rounded-full bg-white text-[#0891B2] text-[12px] font-bold tracking-tight shadow-xs flex items-center justify-center gap-1.5">
-          <PlusIcon className="w-3.5 h-3.5 text-[#0891B2]" />
-          <span>{t('home.logSession')}</span>
+        <span className="rounded-full bg-[#E11D48] text-white px-2.5 py-1 text-[10px] font-semibold inline-flex items-center gap-1 shrink-0 shadow-xs">
+          <PlusIcon className="w-3 h-3 text-white" />
+          <span>{t('common.add')}</span>
+        </span>
+      </div>
+
+      {/* Miniature All Splits filter bar */}
+      <div
+        className={[
+          'relative z-10 rounded-xl px-2.5 py-1.5 border flex items-center justify-between gap-2 transition-colors duration-200',
+          isDark
+            ? 'bg-[#14171D] border-white/8'
+            : 'bg-white border-slate-200/85',
+        ].join(' ')}
+      >
+        <div className="flex items-center gap-2 min-w-0">
+          <span className={isDark ? 'text-rose-400 shrink-0' : 'text-rose-600 shrink-0'}>
+            <DottedIcon name="grid" className="w-3.5 h-3.5" />
+          </span>
+          <span
+            className={[
+              'text-[11px] font-bold truncate transition-colors duration-200',
+              isDark ? 'text-slate-100' : 'text-slate-900',
+            ].join(' ')}
+          >
+            {t('lifts.allSplits')}
+          </span>
+        </div>
+
+        <span
+          className={[
+            'tabular-nums text-[10px] font-semibold px-1.5 py-0.5 rounded-full leading-none shrink-0 transition-colors duration-200',
+            isDark
+              ? 'bg-white/10 text-slate-300'
+              : 'bg-slate-100 text-slate-600',
+          ].join(' ')}
+        >
+          3
+        </span>
+      </div>
+
+      {/* Miniature Lift row */}
+      <div
+        className={[
+          'relative z-10 rounded-2xl px-3 py-2.5 border flex items-center justify-between gap-2.5 transition-colors duration-200',
+          isDark
+            ? 'bg-[#14171D] border-white/8'
+            : 'bg-white border-slate-200/85',
+        ].join(' ')}
+      >
+        <div
+          className={[
+            'w-8 h-8 rounded-xl border flex items-center justify-center shrink-0 transition-colors duration-200',
+            isDark
+              ? 'bg-rose-500/18 border-rose-500/25 text-rose-400'
+              : 'bg-rose-500/10 border-rose-200/70 text-rose-600',
+          ].join(' ')}
+        >
+          <DottedIcon name="chest" className="w-4 h-4" />
+        </div>
+
+        <div className="min-w-0 flex-1">
+          <div
+            className={[
+              'text-[12px] font-bold leading-snug truncate transition-colors duration-200',
+              isDark ? 'text-slate-100' : 'text-slate-900',
+            ].join(' ')}
+          >
+            Incline Press
+          </div>
+          <div className="mt-0.5 flex items-center gap-1.5 flex-wrap">
+            <span
+              className={[
+                'tabular-nums text-[10px] leading-none transition-colors duration-200',
+                isDark ? 'text-slate-400' : 'text-slate-500',
+              ].join(' ')}
+            >
+              {tMuscle('Chest')} · 4 {t('common.logs')}
+            </span>
+            <span
+              className={[
+                'inline-flex items-center px-1.5 py-0.5 rounded-full border tabular-nums text-[10px] font-bold leading-none transition-colors duration-200',
+                isDark
+                  ? 'bg-rose-500/20 border-rose-500/30 text-rose-300'
+                  : 'bg-rose-50 border-rose-200/90 text-rose-600',
+              ].join(' ')}
+            >
+              +7.5 kg
+            </span>
+          </div>
+        </div>
+
+        <div className="text-right shrink-0">
+          <div
+            className={[
+              'flex items-baseline justify-end gap-0.5 transition-colors duration-200',
+              isDark ? 'text-white' : 'text-slate-900',
+            ].join(' ')}
+          >
+            <span className="font-dot text-[20px] leading-none tracking-tight">85</span>
+            <span
+              className={[
+                'text-[10px] font-semibold transition-colors duration-200',
+                isDark ? 'text-slate-400' : 'text-slate-500',
+              ].join(' ')}
+            >
+              kg
+            </span>
+          </div>
         </div>
       </div>
     </div>
